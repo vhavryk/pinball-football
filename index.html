@@ -35,9 +35,13 @@ body.play.ball-running #flippers{display:flex}
 #plungerTrack{height:68px}
 #plunger small{font-size:9px}
 @media(max-width:360px){#panel button{font-size:10px;padding:5px 5px}#score{font-size:12px}#panel{gap:3px}}
+#phaseBtn{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 32px;font-size:19px;box-shadow:0 4px 18px #0008}
+body.play #phaseBtn{left:max(4px,env(safe-area-inset-left));top:max(3px,env(safe-area-inset-top));transform:none;padding:5px 8px;font-size:11px;min-height:34px;box-shadow:none}
+body.play #panel{left:110px}
+#hint:empty{display:none}
 </style></head><body>
-<div id="panel"><button id="phaseBtn" class="primary">ИГРАТЬ</button><div id="score">🔵 0 : 0 🔴</div><button id="resetBtn" title="Сброс мяча" aria-label="Сброс мяча">↻</button><button id="viewBtn" title="Сменить вид">3D</button><button id="fullBtn" title="На весь экран" aria-label="На весь экран" aria-pressed="false">⛶</button><button id="teamBtn" disabled>СОПЕРНИК: МИНИ-ИИ</button></div>
-<div id="phase">ФАЗА: РАССТАНОВКА</div><div id="hint">Вертикальная полоса по центру поля (20% ширины) полностью запрещена для всех устройств. Также свободны зоны ворот и выпуска мяча.</div><div id="flippers"><div id="flipL" class="flipZone">СВАЙП ↑ ЛЕВЫЙ</div><div id="flipR" class="flipZone">СВАЙП ↑ ПРАВЫЙ</div></div><div id="plunger"><div id="plungerTrack"><div id="plungerKnob"></div></div><small>ПОТЯНИ ↓</small></div><canvas id="view"></canvas>
+<div id="panel"><div id="score">🔵 0 : 0 🔴</div><button id="resetBtn" title="Сброс мяча" aria-label="Сброс мяча">↻</button><button id="viewBtn" title="Сменить вид">3D</button><button id="fullBtn" title="На весь экран" aria-label="На весь экран" aria-pressed="false">⛶</button><button id="teamBtn" disabled>СОПЕРНИК: МИНИ-ИИ</button></div>
+<button id="phaseBtn" class="primary">ИГРАТЬ</button><div id="phase">ФАЗА: РАССТАНОВКА</div><div id="hint">Вертикальная полоса по центру поля (20% ширины) полностью запрещена для всех устройств. Также свободны зоны ворот и выпуска мяча.</div><div id="flippers"><div id="flipL" class="flipZone" aria-label="Левый флиппер"></div><div id="flipR" class="flipZone" aria-label="Правый флиппер"></div></div><div id="plunger"><div id="plungerTrack"><div id="plungerKnob"></div></div><small>ПОТЯНИ ↓</small></div><canvas id="view"></canvas>
 <details id="assetCredit"><summary>3D ©</summary><div>Бампер: <a href="https://sketchfab.com/3d-models/bumper-waluigi-pinball-4f22292769b84e97907994cd6b5f180e" target="_blank" rel="noopener">Bumper Waluigi Pinball</a> — Maxime66410. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Масштаб, разрешение текстур и цвет синей команды адаптированы для игры.<hr>Флипперы, пусковой механизм, spinner, мяч и separator: <a href="https://sketchfab.com/3d-models/pinball-machine-cc2a49ca2ad14910abce89b5a78bb09f" target="_blank" rel="noopener">Pinball Machine</a> — <a href="https://sketchfab.com/Ranguel" target="_blank" rel="noopener">Ranguel</a>. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Детали извлечены, упрощены, перекрашены и адаптированы по размерам и ориентации.</div></details>
 <div id="bootStatus" role="status">Загрузка Three.js…</div>
 <!-- Bumper Waluigi Pinball by Maxime66410, CC BY 4.0. Original GLB mesh and texture maps embedded below, resized and normalized. -->
@@ -58,7 +62,7 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError(
 function fitCamera(overhead){
  const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
  camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix();
- const baseY=overhead?26:26,baseZ=overhead?.01:12,points=[];
+ const baseY=26,baseZ=overhead?.01:8,points=[];
  for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
  for(const team of ['blue','red'])for(const lx of [-.57,.57])for(const lz of [-2.02,2.02]){
   const p=laneWorldPoint(team,lx,lz);for(const y of [.0,.98])points.push(new THREE.Vector3(p.x,y,p.z));
@@ -69,6 +73,8 @@ function fitCamera(overhead){
   for(const q of points){p.copy(q).project(camera);if(Math.abs(p.x)>.997||Math.abs(p.y)>.997||p.z>1||p.z< -1)return false;}return true;}
  let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
+ // Align the projected lower edge to the bottom of the screen, without cropping the far edge.
+ camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=Math.min(.997-high,-.997-low);camera.setViewOffset(w,h,0,offset*h*.5,w,h);
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
  layoutFieldControls(w,h);
 }
@@ -334,7 +340,7 @@ function setPhase(p){
  if(p!=='play')resetServe();
  $('phase').textContent='ФАЗА: '+(p==='setup'?'РАССТАНОВКА':'РОЗЫГРЫШ');
  $('phaseBtn').textContent=p==='setup'?'ИГРАТЬ':'РАССТАНОВКА';$('teamBtn').disabled=p!=='setup';
- hint.textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Расставь четыре синих устройства. Центральная полоса и зоны ворот закрыты; красное — запрещено, зелёное — разрешено.'):'Свайп вверх на левой или правой половине поля.';
+ hint.textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Расставь четыре синих устройства. Центральная полоса и зоны ворот закрыты; красное — запрещено, зелёное — разрешено.'):'';
  syncServeControls();
 }
 $('phaseBtn').onclick=()=>{
@@ -350,7 +356,7 @@ function launchBall(){
  launchPower=8+plungerPull*16;running=true;const a=launchLanes[launchTeam].angle;
  vel.set(-Math.sin(a)*launchPower,0,-Math.cos(a)*launchPower);
  setPull(0);plungerPointer=null;plunger.classList.remove('pulling');syncServeControls();
- hint.textContent='Свайпай вверх прямо по полю для управления флипперами.';
+ hint.textContent='';
 }
 $('resetBtn').onclick=()=>{setBallStart(launchTeam);flippers.forEach(f=>{f.up=false;f.g.rotation.y=f.rest});syncServeControls();};
 function updateViewLabel(){$('viewBtn').textContent=top?'3D':'СВЕРХУ';}
