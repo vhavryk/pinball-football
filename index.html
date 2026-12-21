@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Pinball Football 3×3 — GLB Bumpers</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Pinball Football 3×3 — GLB Bumpers</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:Arial,sans-serif}#view{width:100%;height:100%;display:block;touch-action:none}#panel{position:absolute;z-index:3;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}button{border:1px solid #ffffff55;background:#172b3beF;color:#fff;padding:10px 12px;border-radius:10px;font-weight:700;font-size:12px;touch-action:none}button.primary{background:#1677bd}button:disabled{opacity:.4}#score{position:absolute;top:60px;left:50%;transform:translateX(-50%);font-size:17px;font-weight:bold;text-shadow:0 2px 5px #000;white-space:nowrap;z-index:2}#hint{position:absolute;bottom:86px;left:8px;right:8px;text-align:center;color:#e6f1f7;background:#10202bd9;padding:8px;border-radius:10px;font-size:12px;pointer-events:none;z-index:2}#flippers{position:absolute;z-index:4;left:0;right:0;bottom:0;height:145px;display:flex;pointer-events:none} .flipZone{width:38%;height:100%;pointer-events:auto;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;color:#d8f2ff;font-size:11px;font-weight:bold;text-shadow:0 1px 4px #000;background:linear-gradient(0deg,#1677bd22,transparent 75%);border-top:1px solid #8bcfff33}.flipZone.active{background:linear-gradient(0deg,#39baff55,transparent 85%)}#flipR{margin-left:auto}#plunger{position:absolute;z-index:5;bottom:12px;left:50%;transform:translateX(-50%);width:64px;height:116px;border-radius:16px;background:#101d2bdc;border:1px solid #ffffff55;display:none;touch-action:none;pointer-events:auto;align-items:center;justify-content:flex-end;padding-bottom:8px;flex-direction:column;gap:5px}#plungerTrack{height:68px;width:26px;border:2px solid #9aaebb;border-radius:14px;background:repeating-linear-gradient(0deg,#d3e6ef 0 3px,transparent 3px 8px);position:relative}#plungerKnob{position:absolute;left:-7px;top:0;width:36px;height:16px;border-radius:8px;background:linear-gradient(#f7d77d,#b77a2a);box-shadow:0 2px 5px #000;touch-action:none}#plunger small{font-size:9px;color:#fff;white-space:nowrap}#plunger.pulling #plungerKnob{background:linear-gradient(#fff0a8,#e18c24)}#launchControls{position:absolute;z-index:4;top:128px;left:50%;transform:translateX(-50%);width:min(92vw,240px);display:none;gap:8px;grid-template-columns:1fr;background:#10202be8;padding:9px 12px;border:1px solid #ffffff35;border-radius:12px;font-size:12px}#launchControls label{display:flex;flex-direction:column;gap:4px}#launchControls input{width:100%;accent-color:#48b9ff}#launchControls b{font-variant-numeric:tabular-nums}#phase{position:absolute;top:91px;left:50%;transform:translateX(-50%);z-index:2;background:#0b1824cc;padding:6px 10px;border-radius:8px;font-size:12px;white-space:nowrap}
 
@@ -14,9 +14,30 @@ html,body{overscroll-behavior:none}body{height:100dvh}#view{position:absolute;in
 body.play #hint{bottom:calc(3px + env(safe-area-inset-bottom));left:20%;right:20%;background:#10202b88;max-height:28px}
 .flipZone{background:linear-gradient(0deg,#1677bd18,transparent 60%);border:0;padding-bottom:5px;font-size:9px}
 @media(max-width:600px){#panel button{font-size:10px;padding:7px 5px}#score{top:34px}#phase{top:51px}#assetCredit{top:51px}#flippers{height:110px}}
+/* Full-bleed board. HUD and touch controls overlay the 3D field, never reserve a footer. */
+html,body{height:100%;height:100dvh;overflow:hidden;touch-action:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+#panel{z-index:7;top:max(3px,env(safe-area-inset-top));left:max(4px,env(safe-area-inset-left));right:max(4px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:none}
+#panel button{pointer-events:auto;min-height:34px;padding:5px 8px;font-size:11px;border-radius:7px;background:#10202bc9}
+#panel button.primary{background:#1677bdd9}
+#panel #fullBtn,#panel #resetBtn{font-size:20px;line-height:20px;min-width:34px;padding:4px}
+#score{position:static;transform:none;flex:1;min-width:0;text-align:center;font-size:14px;font-weight:bold;white-space:nowrap;text-shadow:0 1px 4px #000,0 1px 4px #000}
+#phase{display:none}
+#assetCredit{z-index:8;top:calc(max(3px,env(safe-area-inset-top)) + 37px);right:max(4px,env(safe-area-inset-right))}
+#hint,body.play #hint{z-index:5;bottom:max(3px,env(safe-area-inset-bottom));left:4px;right:4px;font-size:10px;padding:5px;max-height:44px;background:#10202bb8;pointer-events:none}
+body.ball-running #hint{display:none}
+#flippers,body.play #flippers{position:absolute;display:none;bottom:auto;right:auto;pointer-events:none;z-index:4}
+body.play.ball-running #flippers{display:flex}
+.flipZone{width:50%;height:100%;pointer-events:auto;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;border:0;background:transparent;color:#e0f5ff;font-size:10px;text-shadow:0 1px 4px #000}
+.flipZone.active{background:linear-gradient(0deg,#39baff33,transparent 40%)}
+#flipR{margin-left:0}
+#plunger{z-index:6;bottom:auto;transform:translate(-50%,-50%);width:58px;height:100px;padding-bottom:6px;background:#10202bc9;border-radius:12px}
+#plungerTrack{height:68px}
+#plunger small{font-size:9px}
+@media(max-width:360px){#panel button{font-size:10px;padding:5px 5px}#score{font-size:12px}#panel{gap:3px}}
 </style></head><body>
-<div id="panel"><button id="phaseBtn" class="primary">ЗАВЕРШИТЬ РАССТАНОВКУ</button><button id="resetBtn">СБРОС МЯЧА</button><button id="viewBtn">ВИД СВЕРХУ</button><button id="teamBtn" disabled>СОПЕРНИК: МИНИ-ИИ</button></div>
-<div id="score">СИНИЕ 0 : 0 КРАСНЫЕ</div><div id="phase">ФАЗА: РАССТАНОВКА</div><div id="hint">Вертикальная полоса по центру поля (20% ширины) полностью запрещена для всех устройств. Также свободны зоны ворот и выпуска мяча.</div><div id="flippers"><div id="flipL" class="flipZone">СВАЙП ↑ ЛЕВЫЙ</div><div id="flipR" class="flipZone">СВАЙП ↑ ПРАВЫЙ</div></div><div id="plunger"><div id="plungerTrack"><div id="plungerKnob"></div></div><small>ПОТЯНИ ↓</small></div><canvas id="view"></canvas>
+<div id="panel"><button id="phaseBtn" class="primary">ИГРАТЬ</button><div id="score">🔵 0 : 0 🔴</div><button id="resetBtn" title="Сброс мяча" aria-label="Сброс мяча">↻</button><button id="viewBtn" title="Сменить вид">3D</button><button id="fullBtn" title="На весь экран" aria-label="На весь экран" aria-pressed="false">⛶</button><button id="teamBtn" disabled>СОПЕРНИК: МИНИ-ИИ</button></div>
+<div id="phase">ФАЗА: РАССТАНОВКА</div><div id="hint">Вертикальная полоса по центру поля (20% ширины) полностью запрещена для всех устройств. Также свободны зоны ворот и выпуска мяча.</div><div id="flippers"><div id="flipL" class="flipZone">СВАЙП ↑ ЛЕВЫЙ</div><div id="flipR" class="flipZone">СВАЙП ↑ ПРАВЫЙ</div></div><div id="plunger"><div id="plungerTrack"><div id="plungerKnob"></div></div><small>ПОТЯНИ ↓</small></div><canvas id="view"></canvas>
 <details id="assetCredit"><summary>3D ©</summary><div>Бампер: <a href="https://sketchfab.com/3d-models/bumper-waluigi-pinball-4f22292769b84e97907994cd6b5f180e" target="_blank" rel="noopener">Bumper Waluigi Pinball</a> — Maxime66410. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Масштаб, разрешение текстур и цвет синей команды адаптированы для игры.<hr>Флипперы, пусковой механизм, spinner, мяч и separator: <a href="https://sketchfab.com/3d-models/pinball-machine-cc2a49ca2ad14910abce89b5a78bb09f" target="_blank" rel="noopener">Pinball Machine</a> — <a href="https://sketchfab.com/Ranguel" target="_blank" rel="noopener">Ranguel</a>. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Детали извлечены, упрощены, перекрашены и адаптированы по размерам и ориентации.</div></details>
 <div id="bootStatus" role="status">Загрузка Three.js…</div>
 <!-- Bumper Waluigi Pinball by Maxime66410, CC BY 4.0. Original GLB mesh and texture maps embedded below, resized and normalized. -->
@@ -33,22 +54,36 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c25);scene.f
 const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError('WebGL потерял контекст. Перезапусти игру.');});
 // Fit the same camera angle to portrait screens without cropping the rails.
+// Fit the entire table to the actual canvas, including the launch ramps. HUD overlays it.
 function fitCamera(overhead){
  const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
  camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix();
- const baseY=overhead?26:17,baseZ=overhead?.01:20;
- const header=Math.min(h*.2,Math.max(38,$('phase').getBoundingClientRect().bottom+4));
- const footer=Math.min(h*.1,36),safeY=Math.max(.55,1-(header+footer)/h);
- camera.setViewOffset(w,h,0,(footer-header)*.5,w,h);
- const points=[];for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
- for(const x of [-6.55,6.55])for(const y of [.4,.95])points.push(new THREE.Vector3(x,y,x<0?7.35:-7.35));
- const p=new THREE.Vector3(),centerY=(footer-header)/h;
- function fits(scale){camera.position.set(0,baseY*scale,baseZ*scale);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);for(const q of points){p.copy(q).project(camera);if(Math.abs(p.x)>.99||Math.abs(p.y-centerY)>safeY*.99||p.z>1||p.z< -1)return false;}return true;}
- let lo=.35,hi=1;while(!fits(hi)&&hi<4)hi*=1.25;
- for(let i=0;i<20;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
+ const baseY=overhead?26:17,baseZ=overhead?.01:20,points=[];
+ for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
+ for(const team of ['blue','red'])for(const lx of [-.57,.57])for(const lz of [-2.02,2.02]){
+  const p=laneWorldPoint(team,lx,lz);for(const y of [.0,.98])points.push(new THREE.Vector3(p.x,y,p.z));
+ }
+ const p=new THREE.Vector3();
+ function fits(scale){camera.position.set(0,baseY*scale,baseZ*scale);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
+  for(const q of points){p.copy(q).project(camera);if(Math.abs(p.x)>.997||Math.abs(p.y)>.997||p.z>1||p.z< -1)return false;}return true;}
+ let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
+ for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
+ layoutFieldControls(w,h);
 }
-fitCamera(mobile);
+function layoutFieldControls(w,h){
+ const p=new THREE.Vector3(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function screen(x,y,z){p.set(x,y,z).project(camera);return {x:(p.x+1)*w*.5,y:(1-p.y)*h*.5};}
+ const corners=[];for(const x of [-6,6])for(const z of [-10,10])corners.push(screen(x,.1,z));
+ const left=clamp(Math.min(...corners.map(q=>q.x)),0,w),right=clamp(Math.max(...corners.map(q=>q.x)),0,w);
+ const topEdge=clamp(Math.min(...corners.map(q=>q.y)),0,h),bottom=clamp(Math.max(...corners.map(q=>q.y)),0,h);
+ Object.assign($('flippers').style,{left:left+'px',top:topEdge+'px',width:(right-left)+'px',height:(bottom-topEdge)+'px'});
+ const launch=laneWorldPoint('blue',.45,.15),anchor=screen(launch.x,.75,launch.z);
+ const px=clamp(anchor.x,Math.min(left+31,w*.5),Math.max(right-31,w*.5));
+ const py=clamp(anchor.y,Math.min(topEdge+52,h*.5),Math.max(bottom-52,h*.5));
+ Object.assign($('plunger').style,{left:px+'px',top:py+'px'});
+}
+function resizeGame(){const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);renderer.setSize(w,h,false);fitCamera(top);}
 scene.add(new THREE.HemisphereLight(0xd9edff,0x27351f,1.25));const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(-6,14,8);sun.castShadow=!mobile;scene.add(sun);
 const mat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});const turf=mat(0x315b48),line=mat(0xb6dfc9),blue=mat(0x168ee8,.32,.22),red=mat(0xe64b42,.32,.22),dark=mat(0x15242c,.42,.25),gold=mat(0xffc857,.3,.2),white=mat(0xf1f5f5,.22,.12),glowB=mat(0x55caff,.25,.1),glowR=mat(0xff897d,.25,.1);
 // Pinball Machine by Ranguel, CC BY 4.0. Extracted source mesh vertices, simplified convex shells, quantized to 0.02 game units. Shared immutable geometry.
@@ -104,7 +139,7 @@ function lane(x,z,team,dir,key){
  const pts=[];for(let i=0;i<=64;i++){const t=i/64,a=t*Math.PI*10;pts.push(new THREE.Vector3(.105*Math.cos(a),.13+.105*Math.sin(a),1.42-t*.72));}
  const spring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),mobile?40:64,.025,mobile?5:8,false),machineMetal);g.add(spring);
  addMachinePart('launcher',team,g);
- launchLanes[key]={g,x,z,angle:inwardAngle};return g;
+ launchLanes[key]={g,x,z,angle:inwardAngle,spring};return g;
 }
 lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
 function laneWorldPoint(team,lx,lz){const L=launchLanes[team],c=Math.cos(L.angle),s=Math.sin(L.angle);return {x:L.x+lx*c+lz*s,z:L.z-lx*s+lz*c};}
@@ -181,6 +216,31 @@ function updateImpact(dt){for(const d of impactTargets){if(d.impactTime<=0)conti
 if(!mobile){const lamp=new THREE.PointLight(0x9edcff,.7,2.5);ball.add(lamp);}
 let phase='setup',activeTeam='blue',running=false,top=mobile,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
 let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=$('hint');
+const plunger=$('plunger'),plungerKnob=$('plungerKnob');
+let plungerPointer=null,plungerStart=0,aiLaunchElapsed=-1,aiLaunchTarget=.75;
+const swipeState=[{id:null,startY:0,triggered:false,until:0},{id:null,startY:0,triggered:false,until:0}];
+function setSpringPull(team,pull){const spring=launchLanes[team].spring;const scale=1-.62*pull;spring.scale.z=scale;spring.position.z=1.42*(1-scale);}
+function setPull(value){plungerPull=Math.max(0,Math.min(1,value));plungerKnob.style.top=(plungerPull*48)+'px';setSpringPull(launchTeam,plungerPull);}
+function resetPlayerSwipes(){for(let i=0;i<2;i++){const st=swipeState[i];st.id=null;st.triggered=false;st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}
+function resetServe(){aiLaunchElapsed=-1;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);setSpringPull('blue',0);setSpringPull('red',0);resetPlayerSwipes();}
+function syncServeControls(){
+ const waiting=phase==='play'&&!running;
+ document.body.classList.toggle('ball-running',phase==='play'&&running);
+ plunger.style.display=waiting&&launchTeam==='blue'?'flex':'none';
+ if(waiting&&launchTeam==='red'){
+  if(aiLaunchElapsed<0){aiLaunchElapsed=0;aiLaunchTarget=.55+Math.random()*.4;}
+  hint.textContent='Подача ИИ — компьютер натягивает пружину…';
+ }else{aiLaunchElapsed=-1;if(waiting)hint.textContent='Твоя подача: потяни пружину вниз и отпусти.';}
+}
+function updateAutoServe(dt){
+ if(phase!=='play'||running||launchTeam!=='red'||aiLaunchElapsed<0)return;
+ aiLaunchElapsed+=dt;
+ const t=Math.max(0,Math.min(1,(aiLaunchElapsed-.20)/.65));
+ setPull(aiLaunchTarget*t*t*(3-2*t));
+ if(aiLaunchElapsed>=.98)launchBall();
+}
+function updatePlayerSwipes(now){for(let i=0;i<2;i++){const st=swipeState[i];if(st.id===null&&st.until>0&&now>=st.until){st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}}
+
 // Persistent adaptive opponent memory. Only compact tactical statistics are stored.
 const AI_MEMORY_KEY='pinballFootballAI_v1';
 function loadAIMemory(){try{const m=JSON.parse(localStorage.getItem(AI_MEMORY_KEY)||'{}');return {aiGoals:Number(m.aiGoals)||0,aiConceded:Number(m.aiConceded)||0,playerScoringSpots:Array.isArray(m.playerScoringSpots)?m.playerScoringSpots.slice(-24):[],aiWinningSetups:Array.isArray(m.aiWinningSetups)?m.aiWinningSetups.slice(-12):[],playerPatterns:Array.isArray(m.playerPatterns)?m.playerPatterns.slice(-24):[]};}catch(e){return {aiGoals:0,aiConceded:0,playerScoringSpots:[],aiWinningSetups:[],playerPatterns:[]}}}
@@ -230,7 +290,7 @@ function validPlacement(d,x,z){
  for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<1.35+d.r*.25)return false;}
  return true;
 }
-function setBallStart(team){launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,.91,p.z);vel.set(0,0,0);running=false;plungerPull=0;$('plungerKnob').style.top='0px';$('plunger').classList.remove('pulling')}
+function setBallStart(team){resetServe();launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,.91,p.z);vel.set(0,0,0);running=false;}
 // AI opponent evaluates tactical anchor points: two devices protect its half,
 // while one advances into the player's half. Placement legality is shared with the player.
 function computerSetup(oneOnly=false){
@@ -268,20 +328,60 @@ function computerSetup(oneOnly=false){
 }
 
 setBallStart('blue');
-function setPhase(p){phase=p;document.body.classList.toggle('play',p==='play');clearPlacementHints();drag=null;$('plunger').style.display=p==='play'?'flex':'none';$('phase').textContent='ФАЗА: '+(p==='setup'?'РАССТАНОВКА':'РОЗЫГРЫШ');$('phaseBtn').textContent=p==='setup'?'ЗАВЕРШИТЬ РАССТАНОВКУ':'ВЕРНУТЬСЯ К РАССТАНОВКЕ';$('teamBtn').disabled=p!=='setup';$('hint').textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Ты расставляешь четыре синих устройства; до двух можно отправить на половину соперника. Красные четыре устройства переставит мини-ИИ. Центральная полоса 20% ширины закрыта; устройства нельзя ставить ближе 1.35 м друг к другу и к боковым треугольным усилителям. Красное — запрещено, зелёное — разрешено.'):'Запусти мяч из бокового канала. Флипперы широкие: гол только через центральную щель. Стенки усиливают отскок.';}
-$('phaseBtn').onclick=()=>{if(phase==='setup'){if(goalSetup){computerSetup(true);goalSetup=false;blueMoved=false;setBallStart(launchTeam);setPhase('play');hint.textContent='Мини-ИИ соперника изменил позицию одного устройства. В следующем голевом перерыве каждый сможет передвинуть по одному устройству.';}else{computerSetup(false);setBallStart('blue');setPhase('play');hint.textContent=`Мини-ИИ учёл прошлые розыгрыши (${aiMemory.aiGoals} голов забил, ${aiMemory.aiConceded} пропустил) и переставил устройства. Начинай розыгрыш!`;}}else{running=false;vel.set(0,0,0);goalSetup=false;blueMoved=false;setPhase('setup');hint.textContent='Полная расстановка: можно менять все свои устройства. После гола будет доступна смена только одного устройства за команду.';}};
+function setPhase(p){
+ phase=p;document.body.classList.toggle('play',p==='play');clearPlacementHints();drag=null;
+ if(p!=='play')resetServe();
+ $('phase').textContent='ФАЗА: '+(p==='setup'?'РАССТАНОВКА':'РОЗЫГРЫШ');
+ $('phaseBtn').textContent=p==='setup'?'ИГРАТЬ':'РАССТАНОВКА';$('teamBtn').disabled=p!=='setup';
+ hint.textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Расставь четыре синих устройства. Центральная полоса и зоны ворот закрыты; красное — запрещено, зелёное — разрешено.'):'Свайп вверх на левой или правой половине поля.';
+ syncServeControls();
+}
+$('phaseBtn').onclick=()=>{
+ if(phase==='setup'){
+  if(goalSetup){computerSetup(true);goalSetup=false;blueMoved=false;setBallStart(launchTeam);}
+  else{computerSetup(false);setBallStart('blue');}
+  setPhase('play');
+ }else{running=false;vel.set(0,0,0);goalSetup=false;blueMoved=false;setPhase('setup');hint.textContent='Полная расстановка: можно менять все свои устройства.';}
+};
 $('teamBtn').onclick=()=>{};
-function launchBall(){if(phase!=='play'||running)return;launchPower=8+plungerPull*16;running=true;const a=launchLanes[launchTeam].angle;vel.set(-Math.sin(a)*launchPower,0,-Math.cos(a)*launchPower);$('plunger').style.display='none';hint.textContent='Розыгрыш! Мяч запускается по поднятому каналу прямо к центру поля. Свайпай вверх в левой и правой зонах для управления флипперами.'}
-$('resetBtn').onclick=()=>{setBallStart(launchTeam);flippers.forEach(f=>{f.up=false;f.g.rotation.y=f.rest});$('plunger').style.display=phase==='play'?'flex':'none'};
-$('viewBtn').textContent=top?'3D ВИД':'ВИД СВЕРХУ';$('viewBtn').onclick=()=>{top=!top;$('viewBtn').textContent=top?'3D ВИД':'ВИД СВЕРХУ';fitCamera(top);};
-function controlFlipper(index,down){const team=activeTeam==='blue'?blue:red;const pair=flippers.filter(f=>f.team===team);if(pair[index])pair[index].up=down}
-[['flipL',0],['flipR',1]].forEach(([id,i])=>{const b=$(id);let startY=0,armed=false;const down=e=>{e.preventDefault();if(phase!=='play'||!running)return;startY=e.clientY;armed=true;b.setPointerCapture(e.pointerId)};const move=e=>{if(!armed)return;e.preventDefault();if(startY-e.clientY>10){controlFlipper(i,true);b.classList.add('active')}};const up=e=>{if(!armed)return;armed=false;controlFlipper(i,false);b.classList.remove('active')};b.addEventListener('pointerdown',down);b.addEventListener('pointermove',move);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up));});
-const plunger=$('plunger'),plungerKnob=$('plungerKnob');let plungerStart=0,plungerActive=false;plunger.addEventListener('pointerdown',e=>{if(phase!=='play'||running)return;e.preventDefault();plungerActive=true;plungerStart=e.clientY;plunger.setPointerCapture(e.pointerId);plunger.classList.add('pulling')});plunger.addEventListener('pointermove',e=>{if(!plungerActive)return;e.preventDefault();const px=Math.max(0,Math.min(58,(e.clientY-plungerStart)));plungerPull=px/58;plungerKnob.style.top=px+'px'});function releasePlunger(){if(!plungerActive)return;plungerActive=false;plunger.classList.remove('pulling');launchBall();plungerKnob.style.top='0px'}plunger.addEventListener('pointerup',releasePlunger);plunger.addEventListener('pointercancel',releasePlunger);
+function launchBall(){
+ if(phase!=='play'||running)return;
+ launchPower=8+plungerPull*16;running=true;const a=launchLanes[launchTeam].angle;
+ vel.set(-Math.sin(a)*launchPower,0,-Math.cos(a)*launchPower);
+ setPull(0);plungerPointer=null;plunger.classList.remove('pulling');syncServeControls();
+ hint.textContent='Свайпай вверх прямо по полю для управления флипперами.';
+}
+$('resetBtn').onclick=()=>{setBallStart(launchTeam);flippers.forEach(f=>{f.up=false;f.g.rotation.y=f.rest});syncServeControls();};
+function updateViewLabel(){$('viewBtn').textContent=top?'3D':'СВЕРХУ';}
+updateViewLabel();$('viewBtn').onclick=()=>{top=!top;updateViewLabel();fitCamera(top);};
+const fullBtn=$('fullBtn');
+function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+function updateFullscreen(){const active=isFullscreen();fullBtn.textContent=active?'⤢':'⛶';fullBtn.title=active?'Выйти из полноэкранного режима':'На весь экран';fullBtn.setAttribute('aria-label',fullBtn.title);fullBtn.setAttribute('aria-pressed',String(active));requestAnimationFrame(resizeGame);}
+fullBtn.onclick=async()=>{
+ try{
+  if(isFullscreen()){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(!exit)throw Error('Недоступно');await exit.call(document);}
+  else{const el=document.documentElement,enter=el.requestFullscreen||el.webkitRequestFullscreen;if(!enter)throw Error('Недоступно');await enter.call(el);}
+ }catch(e){const old=fullBtn.title;fullBtn.title='Полноэкранный режим недоступен в этом браузере';fullBtn.setAttribute('aria-label',fullBtn.title);if(!running)hint.textContent='Полноэкранный режим недоступен. Открой игру в Chrome.';else{fullBtn.textContent='!';setTimeout(()=>{fullBtn.textContent=isFullscreen()?'⤢':'⛶';fullBtn.title=old;fullBtn.setAttribute('aria-label',old);},1400);}}
+};
+document.addEventListener('fullscreenchange',updateFullscreen);document.addEventListener('webkitfullscreenchange',updateFullscreen);
+function controlFlipper(index,down){const team=activeTeam==='blue'?blue:red;const pair=flippers.filter(f=>f.team===team);if(pair[index])pair[index].up=down;}
+[['flipL',0],['flipR',1]].forEach(([id,i])=>{
+ const b=$(id),st=swipeState[i];
+ b.addEventListener('pointerdown',e=>{if(phase!=='play'||!running||st.id!==null)return;e.preventDefault();st.id=e.pointerId;st.startY=e.clientY;st.triggered=false;b.setPointerCapture(e.pointerId);});
+ b.addEventListener('pointermove',e=>{if(st.id!==e.pointerId)return;e.preventDefault();if(!st.triggered&&st.startY-e.clientY>=9){st.triggered=true;st.until=performance.now()+140;controlFlipper(i,true);b.classList.add('active');}});
+ function end(e,cancel=false){if(st.id!==e.pointerId)return;st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
+ b.addEventListener('pointerup',e=>end(e));b.addEventListener('pointercancel',e=>end(e,true));b.addEventListener('lostpointercapture',e=>end(e,true));
+});
+plunger.addEventListener('pointerdown',e=>{if(phase!=='play'||running||launchTeam!=='blue'||plungerPointer!==null)return;e.preventDefault();plungerPointer=e.pointerId;plungerStart=e.clientY;plunger.setPointerCapture(e.pointerId);plunger.classList.add('pulling');});
+plunger.addEventListener('pointermove',e=>{if(plungerPointer!==e.pointerId)return;e.preventDefault();setPull((e.clientY-plungerStart)/58);});
+plunger.addEventListener('pointerup',e=>{if(plungerPointer!==e.pointerId)return;plungerPointer=null;plunger.classList.remove('pulling');if(phase==='play'&&!running&&launchTeam==='blue')launchBall();});
+function cancelPlunger(e){if(plungerPointer!==e.pointerId)return;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);}
+plunger.addEventListener('pointercancel',cancelPlunger);plunger.addEventListener('lostpointercapture',cancelPlunger);
 function pointer(e){const r=canvas.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const p=new THREE.Vector3();ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.1),p);return p}
 canvas.addEventListener('pointerdown',e=>{if(phase!=='setup'||(goalSetup&&blueMoved))return;const p=pointer(e);let best=null,bd=1.35;devices.forEach(d=>{if(!ownHalf(d))return;const dist=Math.hypot(p.x-d.x,p.z-d.z);if(dist<bd){bd=dist;best=d}});if(best){drag=best;dragMoved=false;showPlacementHints(best);canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointer(e),x=Math.max(-5.05,Math.min(5.05,p.x)),z=Math.max(-9.4,Math.min(9.4,p.z));if(validPlacement(drag,x,z)){if(Math.hypot(x-drag.x,z-drag.z)>.08)dragMoved=true;drag.x=x;drag.z=z;drag.g.position.x=x;drag.g.position.z=z;selectedRing.position.set(x,.045,z);}});
 canvas.addEventListener('pointerup',()=>{if(drag&&dragMoved){rememberPlayerFormation();}if(drag&&goalSetup&&dragMoved){blueMoved=true;hint.textContent='Одно синее устройство перемещено. Заверши ход — мини-ИИ передвинет одно красное.';}drag=null;clearPlacementHints()});canvas.addEventListener('pointercancel',()=>{drag=null;clearPlacementHints()});
-function goal(teamScored){rememberGoal(teamScored);if(teamScored)scoreB++;else scoreR++;score.textContent=`СИНИЕ ${scoreB} : ${scoreR} КРАСНЫЕ`;setBallStart(teamScored?'red':'blue');goalSetup=true;blueMoved=false;drag=null;running=false;setPhase('setup');hint.textContent='ГОЛ! Теперь можно передвинуть только одно синее устройство. После завершения мини-ИИ передвинет одно красное.';$('plunger').style.display='none';}
+function goal(teamScored){rememberGoal(teamScored);if(teamScored)scoreB++;else scoreR++;score.textContent=`🔵 ${scoreB} : ${scoreR} 🔴`;setBallStart(teamScored?'red':'blue');goalSetup=true;blueMoved=false;drag=null;running=false;setPhase('setup');hint.textContent='ГОЛ! Теперь можно передвинуть только одно синее устройство. После завершения мини-ИИ передвинет одно красное.';$('plunger').style.display='none';}
 function hitDevice(d){const dx=ball.position.x-d.x,dz=ball.position.z-d.z,dist=Math.hypot(dx,dz);if(dist>d.r+.16||dist<.001)return;const nx=dx/dist,nz=dz/dist;flashDevice(d);ball.position.x=d.x+nx*(d.r+.17);ball.position.z=d.z+nz*(d.r+.17);if(d.type==='static'){// fixed-angle deflector: only collision geometry, angle never changes
  const a=d.side*.48;let tx=Math.cos(a),tz=Math.sin(a);if(tx*nx+tz*nz<0){tx=-tx;tz=-tz}vel.set(tx*10+nx*2.2,0,tz*10+nz*2.2);
  }else if(d.type==='spinner'){const a=d.arm.rotation.y;const tx=Math.cos(a),tz=Math.sin(a);vel.set(tx*10+nx*3,0,tz*10+nz*3);d.arm.rotation.y+=Math.PI*.9;
@@ -345,7 +445,7 @@ function hitFlippers(){
  });
 }
 
-let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;updateImpact(dt);
+let last=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;updateImpact(dt);updateAutoServe(dt);updatePlayerSwipes(now);
  // Mini-AI controls red flippers and predicts an incoming ball near its goal.
  if(phase==='play'&&running){
   const redPair=flippers.filter(f=>f.team===red);
@@ -377,7 +477,7 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
   ball.position.y=.34+Math.abs(Math.sin(now*.012))*.055;ball.rotation.x+=vel.z*dt;ball.rotation.z-=vel.x*dt;}
  }
  renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);fitCamera(top);});setPhase('setup');bootStatus.hidden=true;
+addEventListener('resize',resizeGame);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
