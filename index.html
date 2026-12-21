@@ -51,7 +51,7 @@ async function loadThree(){if(window.THREE)return;const urls=['https://cdn.jsdel
 function startGame(){const $=id=>document.getElementById(id),canvas=$('view');
 const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c25);scene.fog=new THREE.Fog(0x101c25,25,46);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(0,17,20);camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError('WebGL потерял контекст. Перезапусти игру.');});
 // Fit the same camera angle to portrait screens without cropping the rails.
 // Fit the entire table to the actual canvas, including the launch ramps. HUD overlays it.
