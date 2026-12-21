@@ -58,13 +58,14 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError(
 function fitCamera(overhead){
  const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
  camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix();
- const baseY=overhead?26:17,baseZ=overhead?.01:20,points=[];
+ const baseY=overhead?26:26,baseZ=overhead?.01:12,points=[];
  for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
  for(const team of ['blue','red'])for(const lx of [-.57,.57])for(const lz of [-2.02,2.02]){
   const p=laneWorldPoint(team,lx,lz);for(const y of [.0,.98])points.push(new THREE.Vector3(p.x,y,p.z));
  }
  const p=new THREE.Vector3();
  function fits(scale){camera.position.set(0,baseY*scale,baseZ*scale);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
+  camera.clearViewOffset();let minY=Infinity,maxY=-Infinity;for(const q of points){p.copy(q).project(camera);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}camera.setViewOffset(w,h,0,-(minY+maxY)*h*.25,w,h);
   for(const q of points){p.copy(q).project(camera);if(Math.abs(p.x)>.997||Math.abs(p.y)>.997||p.z>1||p.z< -1)return false;}return true;}
  let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
@@ -145,7 +146,7 @@ lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
 function laneWorldPoint(team,lx,lz){const L=launchLanes[team],c=Math.cos(L.angle),s=Math.sin(L.angle);return {x:L.x+lx*c+lz*s,z:L.z-lx*s+lz*c};}
 const devices=[];
 function makeStatic(x,z,team,side,advance=false){const g=new THREE.Group();g.position.set(x,.12,z);scene.add(g);const separator=addMachinePart('separator',team,g);separator.rotation.y=side*.48;g.scale.setScalar(.5);devices.push({type:'static',g,x,z,team,r:.51,side,advance,homeX:x,homeZ:z});}
-function makeSpinner(x,z,team){const g=new THREE.Group();g.position.set(x,.16,z);scene.add(g);addMachinePart('spinnerBase',team,g);const arm=new THREE.Group();g.add(arm);arm.rotation.y=team===blue?0:Math.PI;addMachinePart('spinner',team,arm);g.scale.setScalar(.5);devices.push({type:'spinner',g,arm,x,z,team,r:.46,spin:0,homeX:x,homeZ:z});}
+function makeSpinner(x,z,team){const g=new THREE.Group();g.position.set(x,.16,z);scene.add(g);addMachinePart('spinnerBase',team,g);const arm=new THREE.Group();g.add(arm);arm.rotation.y=team===blue?0:Math.PI;addMachinePart('spinner',team,arm);g.scale.setScalar(1.5);devices.push({type:'spinner',g,arm,x,z,team,r:1.38,spin:0,homeX:x,homeZ:z});}
 // The GLB is converted at build time: no GLTFLoader, fetch, or separate model file.
 // Shared geometry and surface maps; team-specific base and emissive colors.
 const embeddedBumper=JSON.parse($('bumperAsset').textContent);$('bumperAsset').remove();
@@ -186,8 +187,8 @@ bumperBlueMaterial.emissiveMap=blueBumperTexture(embeddedBumper.emit);
 const bumperRingGeometry=new THREE.RingGeometry(.43,.49,32);bumperRingGeometry.rotateX(-Math.PI/2);
 function makeBooster(x,z,team){const g=new THREE.Group();g.position.set(x,.12,z);scene.add(g);const model=new THREE.Mesh(bumperGeometry,team===blue?bumperBlueMaterial:bumperMaterial);model.position.y=-.18;model.castShadow=!mobile;model.receiveShadow=!mobile;g.add(model);const teamRing=new THREE.Mesh(bumperRingGeometry,team===blue?glowB:glowR);teamRing.position.y=-.195;g.add(teamRing);devices.push({type:'booster',g,model,x,z,team,r:.43,homeX:x,homeZ:z,pulse:0});}
 // 4 devices per side: static deflector, two spinners and impact booster.
-makeStatic(-2.9,4.2,blue,1);makeSpinner(-4.0,6.0,blue);makeBooster(2.9,4.2,blue);makeSpinner(4.2,1.8,blue);
-makeStatic(2.9,-4.2,red,-1);makeSpinner(4.0,-6.0,red);makeBooster(-2.9,-4.2,red);makeSpinner(-4.2,-1.8,red);
+makeStatic(-2.9,4.2,blue,1);makeSpinner(-3.9,6.5,blue);makeBooster(2.9,4.2,blue);makeSpinner(4.2,1.8,blue);
+makeStatic(2.9,-4.2,red,-1);makeSpinner(3.9,-6.5,red);makeBooster(-2.9,-4.2,red);makeSpinner(-4.2,-1.8,red);
 // Fixed side triangle bumpers at midfield: their tips face the centre and kick the ball inward.
 const sideBoosters=[];
 function makeSideBooster(side){
@@ -214,7 +215,7 @@ for(const d of impactTargets){d.impactTime=0;d.impactMeshes=[];d.g.traverse(o=>{
 function flashDevice(d){if(d.impactTime>0){d.impactTime=.22;return;}const m=impactMaterials[impactIndex++%impactMaterials.length];for(const p of d.impactMeshes)p.mesh.material=m;d.impactTime=.22;}
 function updateImpact(dt){for(const d of impactTargets){if(d.impactTime<=0)continue;d.impactTime-=dt;if(d.impactTime<=0){d.impactTime=0;for(const p of d.impactMeshes)p.mesh.material=p.original;}}}
 if(!mobile){const lamp=new THREE.PointLight(0x9edcff,.7,2.5);ball.add(lamp);}
-let phase='setup',activeTeam='blue',running=false,top=mobile,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
+let phase='setup',activeTeam='blue',running=false,top=false,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
 let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=$('hint');
 const plunger=$('plunger'),plungerKnob=$('plungerKnob');
 let plungerPointer=null,plungerStart=0,aiLaunchElapsed=-1,aiLaunchTarget=.75;
@@ -283,11 +284,11 @@ function validPlacement(d,x,z){
  const releaseSideZ = blueOwner ? z > 7.0 : z < -7.0;
  const releaseX = blueOwner ? -4.95 : 4.95;
  if(releaseSideZ && Math.abs(x-releaseX) < 1.05 + d.r*0.35)return false;
- if(x < -5.05 || x > 5.05 || z < -9.4 || z > 9.4)return false;
+ if(Math.abs(x)>Math.min(5.05,5.8-d.r)||Math.abs(z)>9.4)return false;
  // Prevent devices from overlapping one another.
  for(const o of devices){if(o===d)continue;const min=Math.max(1.35,o.r+d.r+.38);if(Math.hypot(x-o.x,z-o.z)<min)return false;}
  // Keep movable devices clear of the two fixed midfield triangle bumpers.
- for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<1.35+d.r*.25)return false;}
+ for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.35+d.r*.25,d.r+.8))return false;}
  return true;
 }
 function setBallStart(team){resetServe();launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,.91,p.z);vel.set(0,0,0);running=false;}
@@ -457,7 +458,7 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
   });
  }
  flippers.forEach(f=>{const target=f.up?f.raised:f.rest;let delta=target-f.g.rotation.y;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;const old=f.g.rotation.y;f.g.rotation.y+=delta*Math.min(1,dt*18);f.angularVelocity=dt>0?(f.g.rotation.y-old)/dt:0});
- devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*1.0;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else d.g.scale.y=1;});
+ devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*1.0;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else if(d.type!=='spinner')d.g.scale.y=1;});
  if(running){
   // Four substeps prevent fast balls tunnelling through thin paddles and devices.
   const steps=4, sub=dt/steps;
