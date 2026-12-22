@@ -231,6 +231,7 @@ function flashDevice(d){if(d.impactTime>0){d.impactTime=.22;return;}const m=impa
 function updateImpact(dt){for(const d of impactTargets){if(d.impactTime<=0)continue;d.impactTime-=dt;if(d.impactTime<=0){d.impactTime=0;for(const p of d.impactMeshes)p.mesh.material=p.original;}}}
 if(!mobile){const lamp=new THREE.PointLight(0x9edcff,.7,2.5);ball.add(lamp);}
 const BALL_RADIUS=.32,FLOOR_Y=-.10+BALL_RADIUS,RAMP_Y=1.18+BALL_RADIUS,GRAVITY=9.81;let onRamp=false;
+const MAX_BALL_SPEED=12;let stuckWindow=0,stuckAnchorX=0,stuckAnchorZ=0;
 let phase='setup',activeTeam='blue',running=false,top=false,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
 let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=$('hint');
 const plunger=$('plunger'),plungerKnob=$('plungerKnob');
@@ -309,7 +310,7 @@ function validPlacement(d,x,z){
  for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.15,d.r+.65))return false;}
  return true;
 }
-function setBallStart(team){escapeBoost=false;escapeTime=0;stuckWindow=0;goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,-.85);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
+function setBallStart(team){stuckWindow=0;goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,-.85);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
 // AI opponent evaluates tactical anchor points: two devices protect its half,
 // while one advances into the player's half. Placement legality is shared with the player.
 function computerSetup(oneOnly=false){
@@ -468,7 +469,7 @@ function hitFlippers(){
 }
 
 function advanceFlippers(dt){for(const f of flippers){const target=f.up?f.raised:f.rest;const delta=target-f.g.rotation.y;const old=f.g.rotation.y;f.g.rotation.y+=delta*(1-Math.exp(-dt*(f.up?120:65)));f.angularVelocity=dt>0?(f.g.rotation.y-old)/dt:0;}}
-let stuckTime=0;let last=performance.now();const MAX_BALL_SPEED=12;let escapeBoost=false,escapeTime=0,stuckWindow=0,stuckAnchorX=0,stuckAnchorZ=0;
+let stuckTime=0;let last=performance.now();
 function updateStuckEscape(dt){if(!running){stuckWindow=0;return;}if(stuckWindow===0){stuckAnchorX=ball.position.x;stuckAnchorZ=ball.position.z;}if(Math.hypot(ball.position.x-stuckAnchorX,ball.position.z-stuckAnchorZ)>1.2){stuckWindow=0;return;}stuckWindow+=dt;if(stuckWindow>=2){stuckWindow=0;onRamp=false;ball.position.set(0,FLOOR_Y,0);const dir=stuckAnchorZ>0?-1:1;vel.set(0,0,dir*8);}}
 function limitBallSpeed(){const speed=Math.hypot(vel.x,vel.z);if(speed>MAX_BALL_SPEED){const k=MAX_BALL_SPEED/speed;vel.x*=k;vel.z*=k;}}
 function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;updateImpact(dt);updateAutoServe(dt);updatePlayerSwipes(now);
@@ -513,7 +514,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v62 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v63 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
