@@ -122,16 +122,16 @@ const centerNoPlace=new THREE.Mesh(new THREE.PlaneGeometry(2.4,20),new THREE.Mes
 // Baking tray by Poly by Google (8R4g1NPJjxu): adapted flared rim profile, split at goals.
 const trayMetal=mat(0x87969c,.32,.72);
 const trayProfile=[[0,-.1],[.08,.12],[.19,.57],[.28,.66],[.39,.66],[.39,.58],[.28,.49],[.17,.05],[.12,-.22]];
-function trayRail(points){const pos=[],idx=[];for(const [x,z,nx,nz] of points)for(const [off,y] of trayProfile)pos.push(x+nx*off,y,z+nz*off);const n=trayProfile.length;for(let i=0;i<points.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;idx.push(a,b,a+1,b,b+1,a+1);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const m=new THREE.Mesh(geo,trayMetal);m.castShadow=true;m.receiveShadow=true;scene.add(m);}
+function trayRail(points){const pos=[],idx=[];for(const [x,z,nx,nz] of points)for(const [off,y] of trayProfile)pos.push(x+nx*off,y,z+nz*off);const n=trayProfile.length;for(let i=0;i<points.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;idx.push(a,b,a+1,b,b+1,a+1);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const m=new THREE.Mesh(geo,trayMetal);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
 trayMetal.side=THREE.DoubleSide;
-for(const sx of [-1,1]){const pts=[[sx*5.55,-9,sx,0],[sx*5.55,9,sx,0]];trayRail(pts);for(const sz of [-1,1]){const arc=[];for(let i=0;i<=16;i++){const a=i*Math.PI/32,c=Math.cos(a),s=Math.sin(a);arc.push([sx*(4.85+.7*c),sz*(9+.7*s),sx*c,sz*s]);}arc.push([sx*1.7,sz*9.7,0,sz]);trayRail(arc);}}
 const goalWalls=[];
+for(const sx of [-1,1]){const pts=[[sx*5.55,-9,sx,0],[sx*5.55,9,sx,0]];trayRail(pts);for(const sz of [-1,1]){const arc=[];for(let i=0;i<=16;i++){const a=i*Math.PI/32,c=Math.cos(a),s=Math.sin(a);arc.push([sx*(4.85+.7*c),sz*(9+.7*s),sx*c,sz*s]);}trayRail(arc);const rail=trayRail([[0,sz*9.7,0,sz],[-sx,sz*9.7,0,sz]]);rail.position.x=sx*4.85;goalWalls.push(rail);}}
 // goal openings in end walls (visual goal mouths)
 // Goal mouth visuals match the exact scoring width (1.56 units, centered at x=0).
 // Soccer Goal by Poly by Google (7t4hmicGHV4), lightweight frame and net reconstruction.
 function makeSoccerGoal(team,z){const g=new THREE.Group();g.position.set(0,-.1,z);if(z>0)g.rotation.y=Math.PI;scene.add(g);const w=1.56,h=.85,d=-.65;for(const x of [-w/2,w/2]){box(.08,h,.08,team,x,h/2,0,g);box(.06,.06,Math.abs(d),team,x,.03,d/2,g);}box(w+.08,.08,.08,team,0,h,0,g);box(w,.05,.05,team,0,.03,d,g);const pts=[];const line=(a,b)=>pts.push(...a,...b);for(let i=0;i<=10;i++){const x=-w/2+w*i/10;line([x,h,0],[x,0,d]);}for(let i=0;i<=5;i++){const t=i/5;line([-w/2,h*(1-t),d*t],[w/2,h*(1-t),d*t]);for(const x of [-w/2,w/2])line([x,0,d*t],[x,h*(1-t),d*t]);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xdce8ed,transparent:true,opacity:.65})));return g;}
-const goalMarkers=[makeSoccerGoal(red,-9.96),makeSoccerGoal(blue,9.96)];let goalElapsed=0,goalScale=1;
-function updateGoalSize(){goalScale=Math.min(2,Math.pow(1.05,Math.floor(goalElapsed)));for(const m of goalMarkers)m.scale.x=goalScale;}box(11.8,.025,.035,line,0,-.08,0);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,6,48),line);ring.rotation.x=Math.PI/2;ring.position.y=-.08;scene.add(ring);
+const goalMarkers=[makeSoccerGoal(red,-9.7),makeSoccerGoal(blue,9.7)];let goalElapsed=0,goalScale=1;
+function updateGoalSize(){goalScale=Math.min(2,Math.pow(1.05,Math.floor(goalElapsed)));for(const m of goalMarkers)m.scale.x=goalScale;for(const rail of goalWalls)rail.scale.x=4.85-.82*goalScale;}box(11.8,.025,.035,line,0,-.08,0);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,6,48),line);ring.rotation.x=Math.PI/2;ring.position.y=-.08;scene.add(ring);
 // Raised mirrored launch ramps. Their axes point diagonally toward midfield.
 const launchLanes={};
 function lane(x,z,team,dir,key){
@@ -147,7 +147,7 @@ function lane(x,z,team,dir,key){
  // Metal compression spring sits at the rear end of the raised plank.
  const launcher=addMachinePart('launcher',team,g);
  const spring=launcher.children[0],handle=launcher.children[1],tip=launcher.children[2];spring.position.y=.13;tip.position.y=.13;
- launchLanes[key]={g,x,z,angle:inwardAngle,spring,handle,tip};return g;
+ const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.16,.38,4.02)),new THREE.LineBasicMaterial({color:0xffdf65,transparent:true,opacity:.95,depthTest:false}));outline.position.y=.14;outline.renderOrder=10;outline.visible=false;g.add(outline);launchLanes[key]={g,x,z,angle:inwardAngle,spring,handle,tip,outline};return g;
 }
 lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
 function laneWorldPoint(team,lx,lz){const L=launchLanes[team],c=Math.cos(L.angle),s=Math.sin(L.angle);return {x:L.x+lx*c+lz*s,z:L.z-lx*s+lz*c};}
@@ -246,7 +246,7 @@ function setPull(value){plungerPull=Math.max(0,Math.min(1,value));plungerKnob.st
 function resetPlayerSwipes(){for(let i=0;i<2;i++){const st=swipeState[i];st.id=null;st.triggered=false;st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}
 function resetServe(){aiLaunchElapsed=-1;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);setSpringPull('blue',0);setSpringPull('red',0);resetPlayerSwipes();}
 function syncServeControls(){
- const waiting=phase==='play'&&!running;
+ const waiting=phase==='play'&&!running;for(const key of ['blue','red'])launchLanes[key].outline.visible=waiting&&key===launchTeam;
  document.body.classList.toggle('ball-running',phase==='play'&&running);
  plunger.style.display=waiting&&launchTeam==='blue'?'flex':'none';
  if(waiting&&launchTeam==='red'){
@@ -517,7 +517,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v70 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v71 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
