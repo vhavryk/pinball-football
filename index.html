@@ -262,14 +262,14 @@ function rememberGoal(blueScored){if(blueScored){aiMemory.aiConceded++;const spo
 // Placement feedback: glowing selection ring plus green legal/red blocked cells.
 const zoneGreen=new THREE.MeshBasicMaterial({color:0x00ff65,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
 const zoneRed=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
-const zoneTileGeometry=new THREE.PlaneGeometry(.84,.84);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
-const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,300),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,300)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
+const zoneTileGeometry=new THREE.PlaneGeometry(.59,.59);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
+const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,600),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,600)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
 const zoneMatrix=new THREE.Matrix4();const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.95,1.12,40),new THREE.MeshBasicMaterial({color:0xffe45c,transparent:true,opacity:.95,side:THREE.DoubleSide}));selectedRing.rotation.x=-Math.PI/2;selectedRing.visible=false;scene.add(selectedRing);
 function clearPlacementHints(){zoneGroup.visible=false;selectedRing.visible=false;}
 let selectedDevice=null,validCells=[];
 function showPlacementHints(d){validCells=[];
  zoneGroup.visible=true;const counts=[0,0];
- for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;if(k===1)validCells.push({x,z});zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
+ for(let x=-5.0;x<=5.001;x+=.65)for(let z=-9.0;z<=9.001;z+=.65){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;if(k===1)validCells.push({x,z});zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
  zoneMeshes.forEach((m,i)=>{m.count=i===1?counts[i]:0;m.instanceMatrix.needsUpdate=true;});
  selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
@@ -285,10 +285,11 @@ function validPlacement(d,x,z){
  // Vertical center strip runs from one goal end to the other; width is 20% of the board (2.4 units). No device center may enter it.
  if(Math.abs(x)<1.2+d.r*.0)return false;
  // Spinner blades may sweep into the central lane, but its axle cannot be placed in the field's central circle.
- if(d.type==='spinner' && Math.hypot(x,z)<3.25)return false;
+ // The central strip already excludes spinner axles; no extra circular exclusion.
  // Keep every device at least 30% of the field length away from the opponent goal.
- if(blueOwner && z < -4.0)return false;
- if(!blueOwner && z > 4.0)return false;
+ const advanceLimit=d.type==='spinner'?6:4;
+ if(blueOwner && z < -advanceLimit)return false;
+ if(!blueOwner && z > advanceLimit)return false;
  // Keep both ball-release pockets and the mouth of each side launch lane clear.
  // Blue launches from the lower end at x=-4.95; red is mirrored at x=+4.95.
  const releaseSideZ = blueOwner ? z > 7.0 : z < -7.0;
@@ -296,9 +297,9 @@ function validPlacement(d,x,z){
  if(releaseSideZ && Math.abs(x-releaseX) < 1.05 + d.r*0.35)return false;
  if(Math.abs(x)>Math.min(5.05,5.8-d.r)||Math.abs(z)>9.4)return false;
  // Prevent devices from overlapping one another.
- for(const o of devices){if(o===d)continue;const min=Math.max(1.15,o.r+d.r+.08);if(Math.hypot(x-o.x,z-o.z)<min)return false;}
+ for(const o of devices){if(o===d)continue;const min=Math.max(1.15,o.r+d.r+.02);if(Math.hypot(x-o.x,z-o.z)<min)return false;}
  // Keep movable devices clear of the two fixed midfield triangle bumpers.
- for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.35+d.r*.25,d.r+.8))return false;}
+ for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.15,d.r+.65))return false;}
  return true;
 }
 function setBallStart(team){resetServe();launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
