@@ -261,16 +261,16 @@ function rememberPlayerFormation(){const snap=devices.filter(d=>d.team===blue).m
 function rememberGoal(blueScored){if(blueScored){aiMemory.aiConceded++;const spots=devices.filter(d=>d.team===blue).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)}));aiMemory.playerScoringSpots.push(...spots);if(aiMemory.playerScoringSpots.length>24)aiMemory.playerScoringSpots.splice(0,aiMemory.playerScoringSpots.length-24);}else{aiMemory.aiGoals++;aiMemory.aiWinningSetups.push(devices.filter(d=>d.team===red).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)})));if(aiMemory.aiWinningSetups.length>12)aiMemory.aiWinningSetups.shift();}saveAIMemory();}
 
 // Placement feedback: glowing selection ring plus green legal/red blocked cells.
-const zoneGreen=new THREE.MeshBasicMaterial({color:0x80cbc4,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
+const zoneGreen=new THREE.MeshBasicMaterial({color:0x80cbc4,transparent:true,opacity:.78,depthWrite:false,depthTest:false,toneMapped:false,side:THREE.DoubleSide});
 const zoneRed=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
 const zoneTileGeometry=new THREE.PlaneGeometry(.59,.59);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
-const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,600),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,600)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
+const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,600),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,600)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=10;zoneGroup.add(m);});
 const zoneMatrix=new THREE.Matrix4();const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.95,1.12,40),new THREE.MeshBasicMaterial({color:0xffe45c,transparent:true,opacity:.95,side:THREE.DoubleSide}));selectedRing.rotation.x=-Math.PI/2;selectedRing.visible=false;scene.add(selectedRing);
 function clearPlacementHints(){zoneGroup.visible=false;selectedRing.visible=false;}
 let selectedDevice=null,validCells=[];
 function showPlacementHints(d){validCells=[];
  zoneGroup.visible=true;const counts=[0,0];
- for(let x=-5.0;x<=5.001;x+=.65)for(let z=-9.0;z<=9.001;z+=.65){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;if(k===1)validCells.push({x,z});zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
+ for(let x=-5.0;x<=5.001;x+=.65)for(let z=-9.0;z<=9.001;z+=.65){const k=(d?validPlacement(d,x,z):devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;if(k===1)validCells.push({x,z});zoneMatrix.makeTranslation(x,.09,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
  zoneMeshes.forEach((m,i)=>{m.count=i===1?counts[i]:0;m.instanceMatrix.needsUpdate=true;});
  selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
