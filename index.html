@@ -62,10 +62,10 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError(
 function fitCamera(overhead){
  const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
  camera=overhead?overheadCamera:perspectiveCamera;
- if(overhead){const aspect=w/h,reserved=Math.min(110,h*.22),usable=1-reserved/h;const half=Math.max(6.65/aspect,10.65/usable);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.position.set(0,35,-half*reserved/h);camera.up.set(0,0,-1);camera.rotation.set(-Math.PI/2,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);scene.fog.near=50;scene.fog.far=75;layoutFieldControls(w,h);return;}
+ if(overhead){const aspect=w/h,reserved=Math.min(110,h*.22),usable=1-reserved/h;const half=Math.max(12.1/aspect,17.4/usable);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.position.set(0,35,-half*reserved/h);camera.up.set(0,0,-1);camera.rotation.set(-Math.PI/2,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);scene.fog.near=50;scene.fog.far=75;layoutFieldControls(w,h);return;}
  camera.aspect=w/h;camera.zoom=1;camera.clearViewOffset();camera.updateProjectionMatrix();
  const baseY=26,baseZ=overhead?.01:8,points=[];
- for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
+ for(const x of [-12,12])for(const z of [-17.2,17.2])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
  for(const team of ['blue','red'])for(const lx of [-.57,.57])for(const lz of [-2.02,2.02]){const p=laneWorldPoint(team,lx,lz);for(const y of [0,1.85])points.push(new THREE.Vector3(p.x,y,p.z));}
  const p=new THREE.Vector3(),reserved=Math.min(110,h*.22),upper=1-2*reserved/h,lower=-.97;
  function fits(scale){camera.position.set(0,baseY*scale,baseZ*scale);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);camera.clearViewOffset();let minY=Infinity,maxY=-Infinity,maxX=0;for(const q of points){p.copy(q).project(camera);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);maxX=Math.max(maxX,Math.abs(p.x));}camera.setViewOffset(w,h,0,((upper+lower)-(minY+maxY))*h*.25,w,h);return maxX<=.98&&maxY-minY<=upper-lower;}
@@ -117,6 +117,21 @@ function addMachinePart(key,team,parent){
 }
 function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 const floor=box(12,.5,20,turf,0,-.35,0);floor.receiveShadow=true;
+ // Lightweight stadium reconstruction from the uploaded STL's oval footprint.
+ const arena=new THREE.Group();scene.add(arena);
+ const arenaMats=[mat(0x243746),mat(0x356ca5),mat(0xa34a49),mat(0x667987)];
+ function stadiumRing(rx,rz,ox,oz,y0,y1,teams){
+  const n=64,positions=[],indices=[],g=new THREE.BufferGeometry();
+  for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,c=Math.cos(a),t=Math.sin(a);positions.push(rx*c,y0,rz*t,ox*c,y1,oz*t);}
+  for(let i=0;i<n;i++){const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);g.addGroup(i*6,6,teams?(Math.sin((i+.5)/n*Math.PI*2)>0?1:2):0);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,arenaMats);arena.add(m);m.receiveShadow=true;
+ }
+ for(const m of arenaMats)m.side=THREE.DoubleSide;
+ // Ellipse sized to clear the rectangular board and launchers at every corner.
+ stadiumRing(8.9,14.1,9.35,14.55,-.55,-.55,false);
+ for(let i=0;i<5;i++){const a=9.35+i*.48,b=14.55+i*.48,y=-.55+i*.18;stadiumRing(a,b,a+.48,b+.48,y,y,true);stadiumRing(a+.48,b+.48,a+.48,b+.48,y,y+.18,false);}
+ stadiumRing(11.75,16.95,11.75,16.95,.35,-1.2,false);
+
 // Permanent visual marker: vertical no-placement lane, exactly 20% of board width.
 const centerNoPlace=new THREE.Mesh(new THREE.PlaneGeometry(2.4,20),new THREE.MeshBasicMaterial({color:0xff3344,transparent:true,opacity:.035,depthWrite:false}));centerNoPlace.rotation.x=-Math.PI/2;centerNoPlace.position.set(0,-.085,0);scene.add(centerNoPlace);// Straight rails meet the rounded corners tangentially; the curved sections sit on the field boundary.
 box(.35,.8,18,dark,-5.73,.2,0);box(.35,.8,18,dark,5.73,.2,0);
@@ -501,7 +516,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v50 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v51 · Stadium';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
