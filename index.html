@@ -253,7 +253,7 @@ function syncServeControls(){
  document.body.classList.toggle('ball-running',phase==='play'&&running);
  plunger.style.display=waiting&&launchTeam==='blue'?'flex':'none';
  if(waiting&&launchTeam==='red'){
-  if(aiLaunchElapsed<0){aiLaunchElapsed=0;aiLaunchTarget=.55+Math.random()*.4;}
+  if(aiLaunchElapsed<0){aiLaunchElapsed=0;aiLaunchTarget=plannedServePower;}
   hint.textContent='Подача ИИ — компьютер натягивает пружину…';
  }else{aiLaunchElapsed=-1;if(waiting)hint.textContent='Твоя подача: потяни пружину вниз и отпусти.';}
 }
@@ -320,6 +320,29 @@ function validPlacement(d,x,z){
 function setBallStart(team){stuckWindow=0;rallyClock=0;lastContactTime=0;contactHistory.length=0;goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,-.85);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
 // AI opponent evaluates tactical anchor points: two devices protect its half,
 // while one advances into the player's half. Placement legality is shared with the player.
+// Deterministic lightweight tactical rollout; approximate 2D physics, no scene mutations.
+function evaluateFormation(moved,candidate,serve='red',power=.75){
+ const bodies=devices.map(d=>({x:d===moved?candidate.x:d.x,z:d===moved?candidate.z:d.z,r:d.r+.22,type:d.type,side:d.side||1,spin:d.spin||1,red:d.team===red}));
+ let total=0;
+ for(let trial=0;trial<6;trial++){
+ const team=trial<3?serve:(serve==='red'?'blue':'red'),lane=launchLanes[team],a=lane.angle+((trial%3)-1)*.0872665;
+ const start=laneWorldPoint(team,0,-1.96);let x=start.x,z=start.z,vx=-Math.sin(a)*(5+15*power),vz=-Math.cos(a)*(5+15*power),score=0;
+ for(let k=0;k<300;k++){
+ x+=vx*.025;z+=vz*.025;vx*=.9955;vz*=.9955;
+ if(Math.abs(z)>=9.38&&Math.abs(x)<Math.min(1.56,.78*Math.pow(1.05,Math.floor(k*.025)))){score+=z>0?12:-14;break;}
+ const dx=Math.max(0,Math.abs(x)-4.85),dz=Math.max(0,Math.abs(z)-9),dist=Math.hypot(dx,dz);
+ if(dist>.38){const nx=Math.sign(x)*dx/dist,nz=Math.sign(z)*dz/dist;x-=nx*(dist-.38);z-=nz*(dist-.38);const vn=vx*nx+vz*nz;if(vn>0){vx-=2.35*vn*nx;vz-=2.35*vn*nz;}}
+ for(const b of bodies){const dx=x-b.x,dz=z-b.z,dist=Math.hypot(dx,dz);if(dist>=b.r||dist<.0001)continue;const nx=dx/dist,nz=dz/dist;x=b.x+nx*(b.r+.012);z=b.z+nz*(b.r+.012);const vn=vx*nx+vz*nz;if(vn>=0)continue;
+ if(b.type==='booster'){const speed=Math.min(20,Math.max(8,Math.hypot(vx,vz)*2));vx=nx*speed;vz=nz*speed;}else if(b.type==='static'){let tx=Math.cos(b.side*.48),tz=Math.sin(b.side*.48);if(tx*nx+tz*nz<0){tx=-tx;tz=-tz;}vx=tx*10+nx*2.2;vz=tz*10+nz*2.2;}else{vx-=1.85*vn*nx;vz-=1.85*vn*nz;vx+=b.spin*nz*.6;vz-=b.spin*nx*.6;}
+ score+=b.red?.025:-.015;
+ }
+ if(Math.abs(z)>7.9&&Math.abs(z)<9.2&&Math.abs(x)>1&&Math.abs(x)<4.3&&z*vz>0){vz=-Math.sign(z)*Math.min(20,Math.max(9,Math.abs(vz)*1.3));}
+ const speed=Math.hypot(vx,vz);if(speed>20){vx*=20/speed;vz*=20/speed;}
+ }
+ total+=score+z*.08;
+ }return total/6;
+}
+let plannedServePower=.75;
 function computerSetup(oneOnly=false){
  const plans={
   static:[{x:3.45,z:-3.25},{x:-3.45,z:-3.25},{x:2.8,z:-2.4},{x:-2.8,z:-2.4},{x:3.7,z:2.7},{x:-3.7,z:2.7}],
@@ -329,7 +352,7 @@ function computerSetup(oneOnly=false){
  const redDevices=devices.filter(d=>d.team===red);
  let bestMove=null,bestMoveScore=Infinity;
  for(const d of redDevices){
-  for(const c of plans[d.type]){
+  for(const c of [...plans[d.type],...Array.from({length:8},()=>({x:(Math.random()<.5?-1:1)*(1.4+Math.random()*3.5),z:-6+Math.random()*12}))]){
    if(Math.hypot(c.x-d.x,c.z-d.z)<.35)continue;
    if(!validPlacement(d,c.x,c.z))continue;
    const advanced=c.z>0, wantsAdvance=d.type==='booster'||d.advance===true;
@@ -345,13 +368,13 @@ function computerSetup(oneOnly=false){
    if(d.type==='booster'&&advanced)value+=Math.abs(c.x)*.12;
    // During a post-goal mini-turn, move only one device: choose the best tactical improvement.
    const improvement=Math.hypot(c.x-d.x,c.z-d.z);
-   const moveScore=value-improvement*.12+(Math.random()*.04);
+   const moveScore=value*.12-improvement*.03-evaluateFormation(d,c,oneOnly?launchTeam:'blue')+(Math.random()*.04);
    if(moveScore<bestMoveScore){bestMoveScore=moveScore;bestMove={d,c};}
-   if(!oneOnly && value<bestMoveScore){bestMoveScore=value;bestMove={d,c};}
+   
   }
   if(!oneOnly && bestMove && bestMove.d===d){const c=bestMove.c;d.x=c.x;d.z=c.z;d.g.position.x=c.x;d.g.position.z=c.z;bestMove=null;bestMoveScore=Infinity;}
  }
- if(oneOnly && bestMove){const {d,c}=bestMove;d.x=c.x;d.z=c.z;d.g.position.x=c.x;d.g.position.z=c.z;}
+ if(oneOnly && bestMove){const {d,c}=bestMove;d.x=c.x;d.z=c.z;d.g.position.x=c.x;d.g.position.z=c.z;}let bestPowerScore=-Infinity;for(const power of [.25,.45,.65,.85,1]){const score=evaluateFormation(null,null,'red',power);if(score>bestPowerScore){bestPowerScore=score;plannedServePower=power;}}
 }
 
 setBallStart('blue');
@@ -538,7 +561,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v78 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v79 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
