@@ -261,7 +261,7 @@ function rememberPlayerFormation(){const snap=devices.filter(d=>d.team===blue).m
 function rememberGoal(blueScored){if(blueScored){aiMemory.aiConceded++;const spots=devices.filter(d=>d.team===blue).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)}));aiMemory.playerScoringSpots.push(...spots);if(aiMemory.playerScoringSpots.length>24)aiMemory.playerScoringSpots.splice(0,aiMemory.playerScoringSpots.length-24);}else{aiMemory.aiGoals++;aiMemory.aiWinningSetups.push(devices.filter(d=>d.team===red).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)})));if(aiMemory.aiWinningSetups.length>12)aiMemory.aiWinningSetups.shift();}saveAIMemory();}
 
 // Placement feedback: glowing selection ring plus green legal/red blocked cells.
-const zoneGreen=new THREE.MeshBasicMaterial({color:0x00ff65,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide});
+const zoneGreen=new THREE.MeshBasicMaterial({color:0x28e879,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide});
 const zoneRed=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
 const zoneTileGeometry=new THREE.PlaneGeometry(.59,.59);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
 const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,600),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,600)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
@@ -381,8 +381,8 @@ function controlFlipper(index,down){const team=activeTeam==='blue'?blue:red;cons
 [['flipL',0],['flipR',1]].forEach(([id,i])=>{
  const b=$(id),st=swipeState[i];
  b.addEventListener('pointerdown',e=>{if(phase!=='play'||!running||st.id!==null)return;e.preventDefault();st.id=e.pointerId;st.startY=e.clientY;st.triggered=false;b.setPointerCapture(e.pointerId);});
- b.addEventListener('pointermove',e=>{if(st.id!==e.pointerId)return;e.preventDefault();if(st.startY-e.clientY>=4){st.startY=e.clientY;st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);b.classList.add('active');}});
- function end(e,cancel=false){if(st.id!==e.pointerId)return;if(!cancel&&!st.triggered&&st.startY-e.clientY>=4){st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);}st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
+ b.addEventListener('pointermove',e=>{if(st.id!==e.pointerId)return;e.preventDefault();if(st.startY-e.clientY>=2){st.startY=e.clientY;st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);b.classList.add('active');}});
+ function end(e,cancel=false){if(st.id!==e.pointerId)return;if(!cancel&&!st.triggered&&st.startY-e.clientY>=2){st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);}st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
  b.addEventListener('pointerup',e=>end(e));b.addEventListener('pointercancel',e=>end(e,true));b.addEventListener('lostpointercapture',e=>end(e,true));
 });
 plunger.addEventListener('pointerdown',e=>{if(phase!=='play'||running||launchTeam!=='blue'||plungerPointer!==null)return;e.preventDefault();plungerPointer=e.pointerId;plungerStart=e.clientY;plunger.setPointerCapture(e.pointerId);plunger.classList.add('pulling');});
@@ -472,7 +472,7 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
    if(approaching&&Math.abs(predictedX-f.x)<2.35)f.up=true;
   });
  }
- flippers.forEach(f=>{const target=f.up?f.raised:f.rest;let delta=target-f.g.rotation.y;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;const old=f.g.rotation.y;f.g.rotation.y+=delta*Math.min(1,dt*18);f.angularVelocity=dt>0?(f.g.rotation.y-old)/dt:0});
+ flippers.forEach(f=>{const target=f.up?f.raised:f.rest;let delta=target-f.g.rotation.y;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;const old=f.g.rotation.y;f.g.rotation.y+=delta*Math.min(1,dt*(f.up?38:26));f.angularVelocity=dt>0?(f.g.rotation.y-old)/dt:0});
  devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*1.0;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else if(d.type!=='spinner')d.g.scale.y=1;});
  if(running){
   goalElapsed+=dt;updateGoalSize();
