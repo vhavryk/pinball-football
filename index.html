@@ -119,11 +119,13 @@ function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeo
 const floor=box(12,.5,20,turf,0,-.35,0);floor.receiveShadow=true;
 // Permanent visual marker: vertical no-placement lane, exactly 20% of board width.
 const centerNoPlace=new THREE.Mesh(new THREE.PlaneGeometry(2.4,20),new THREE.MeshBasicMaterial({color:0xff3344,transparent:true,opacity:.035,depthWrite:false}));centerNoPlace.rotation.x=-Math.PI/2;centerNoPlace.position.set(0,-.085,0);scene.add(centerNoPlace);// Straight rails meet the rounded corners tangentially; the curved sections sit on the field boundary.
-box(.35,.8,18,dark,-5.73,.2,0);box(.35,.8,18,dark,5.73,.2,0);
-const goalWalls=[box(3.15,.8,.35,dark,-3.275,.2,-9.875),box(3.15,.8,.35,dark,3.275,.2,-9.875),box(3.15,.8,.35,dark,-3.275,.2,9.875),box(3.15,.8,.35,dark,3.275,.2,9.875)];
-// Rounded quarter-circle rails: convex side faces outward, smooth playable inner edge.
-function cornerRail(sx,sz){const cx=sx*4.85,cz=sz*9.0,R=.70,pts=[];for(let i=0;i<=24;i++){const a=i/24*Math.PI/2;pts.push(new THREE.Vector3(cx+sx*Math.cos(a)*R,.2,cz+sz*Math.sin(a)*R));}const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,.17,10,false),dark);rail.castShadow=true;rail.receiveShadow=true;scene.add(rail)}
-cornerRail(1,1);cornerRail(-1,1);cornerRail(1,-1);cornerRail(-1,-1);
+// Baking tray by Poly by Google (8R4g1NPJjxu): adapted flared rim profile, split at goals.
+const trayMetal=mat(0x87969c,.32,.72);
+const trayProfile=[[0,-.1],[.08,.12],[.19,.57],[.28,.66],[.39,.66],[.39,.58],[.28,.49],[.17,.05],[.12,-.22]];
+function trayRail(points){const pos=[],idx=[];for(const [x,z,nx,nz] of points)for(const [off,y] of trayProfile)pos.push(x+nx*off,y,z+nz*off);const n=trayProfile.length;for(let i=0;i<points.length-1;i++)for(let j=0;j<n-1;j++){const a=i*n+j,b=a+n;idx.push(a,b,a+1,b,b+1,a+1);}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();const m=new THREE.Mesh(geo,trayMetal);m.castShadow=true;m.receiveShadow=true;scene.add(m);}
+trayMetal.side=THREE.DoubleSide;
+for(const sx of [-1,1]){const pts=[[sx*5.55,-9,sx,0],[sx*5.55,9,sx,0]];trayRail(pts);for(const sz of [-1,1]){const arc=[];for(let i=0;i<=16;i++){const a=i*Math.PI/32,c=Math.cos(a),s=Math.sin(a);arc.push([sx*(4.85+.7*c),sz*(9+.7*s),sx*c,sz*s]);}arc.push([sx*1.7,sz*9.7,0,sz]);trayRail(arc);}}
+const goalWalls=[];
 // goal openings in end walls (visual goal mouths)
 // Goal mouth visuals match the exact scoring width (1.56 units, centered at x=0).
 // Soccer Goal by Poly by Google (7t4hmicGHV4), lightweight frame and net reconstruction.
@@ -506,7 +508,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v54 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v55 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
