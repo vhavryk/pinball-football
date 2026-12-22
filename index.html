@@ -413,10 +413,10 @@ canvas.addEventListener('pointermove',e=>{if(drag){e.preventDefault();moveSelect
 function finishPlacement(){if(dragMoved){if(goalSetup){blueMoved=true;hint.textContent='Устройство перемещено. Нажми Играть.';}}drag=null;dragMoved=false;if(phase==='setup')showPlacementHints(selectedDevice);else clearPlacementHints();}
 canvas.addEventListener('pointerup',finishPlacement);canvas.addEventListener('pointercancel',finishPlacement);
 function goal(teamScored){rememberGoal(teamScored);if(teamScored)scoreB++;else scoreR++;$('scoreDigits').textContent=`${scoreB} : ${scoreR}`;setBallStart(teamScored?'red':'blue');goalSetup=true;blueMoved=false;drag=null;running=false;setPhase('setup');hint.textContent='ГОЛ! Теперь можно передвинуть только одно синее устройство. После завершения мини-ИИ передвинет одно красное.';$('plunger').style.display='none';}
-function hitDevice(d){if(d.type==='spinner'){const a=d.arm.rotation.y,c=Math.cos(a),s=Math.sin(a);let best=null;for(const [x,z] of [[0,1.23],[1.06,-.61],[-1.06,-.61]]){const ex=(c*x+s*z)/2,ez=(-s*x+c*z)/2;const t=Math.max(0,Math.min(1,((ball.position.x-d.x)*ex+(ball.position.z-d.z)*ez)/(ex*ex+ez*ez)));const qx=d.x+ex*t,qz=d.z+ez*t,dx=ball.position.x-qx,dz=ball.position.z-qz,dist=Math.hypot(dx,dz);if(!best||dist<best.dist)best={qx,qz,dx,dz,dist};}if(best.dist>=.375)return;const nx=best.dist>1e-5?best.dx/best.dist:1,nz=best.dist>1e-5?best.dz/best.dist:0;ball.position.x=best.qx+nx*.387;ball.position.z=best.qz+nz*.387;const vn=vel.x*nx+vel.z*nz;if(vn<0){vel.x-=1.8*vn*nx;vel.z-=1.8*vn*nz;}vel.x+=nx*3;vel.z+=nz*3;flashDevice(d);return;}const dx=ball.position.x-d.x,dz=ball.position.z-d.z,dist=Math.hypot(dx,dz);if(dist>d.r+.16||dist<.001)return;const nx=dx/dist,nz=dz/dist;flashDevice(d);ball.position.x=d.x+nx*(d.r+.17);ball.position.z=d.z+nz*(d.r+.17);if(d.type==='static'){// fixed-angle deflector: only collision geometry, angle never changes
+function hitDevice(d){if(d.type==='spinner'){const a=d.arm.rotation.y,c=Math.cos(a),s=Math.sin(a);let best=null;for(const [x,z] of [[0,1.23],[1.06,-.61],[-1.06,-.61]]){const ex=(c*x+s*z)/2,ez=(-s*x+c*z)/2;const t=Math.max(0,Math.min(1,((ball.position.x-d.x)*ex+(ball.position.z-d.z)*ez)/(ex*ex+ez*ez)));const qx=d.x+ex*t,qz=d.z+ez*t,dx=ball.position.x-qx,dz=ball.position.z-qz,dist=Math.hypot(dx,dz);if(!best||dist<best.dist)best={qx,qz,dx,dz,dist};}if(best.dist>=.375)return;const nx=best.dist>1e-5?best.dx/best.dist:1,nz=best.dist>1e-5?best.dz/best.dist:0;ball.position.x=best.qx+nx*.387;ball.position.z=best.qz+nz*.387;const omega=d.spin*5,svx=omega*(best.qz-d.z),svz=-omega*(best.qx-d.x);const vn=(vel.x-svx)*nx+(vel.z-svz)*nz;if(vn<0){vel.x-=1.85*vn*nx;vel.z-=1.85*vn*nz;vel.x+=nx*.7;vel.z+=nz*.7;flashDevice(d);}return;}const dx=ball.position.x-d.x,dz=ball.position.z-d.z,dist=Math.hypot(dx,dz);if(dist>d.r+.16||dist<.001)return;const nx=dx/dist,nz=dz/dist;flashDevice(d);ball.position.x=d.x+nx*(d.r+.17);ball.position.z=d.z+nz*(d.r+.17);if(d.type==='static'){// fixed-angle deflector: only collision geometry, angle never changes
  const a=d.side*.48;let tx=Math.cos(a),tz=Math.sin(a);if(tx*nx+tz*nz<0){tx=-tx;tz=-tz}vel.set(tx*10+nx*2.2,0,tz*10+nz*2.2);
  }else if(d.type==='spinner'){const a=d.arm.rotation.y;const tx=Math.cos(a),tz=Math.sin(a);vel.set(tx*10+nx*3,0,tz*10+nz*3);d.arm.rotation.y+=Math.PI*.9;
- }else if(d.type==='booster'){vel.set(nx*7,0,nz*7);vel.multiplyScalar(4.0);d.pulse=.25}
+ }else if(d.type==='booster'){const speed=Math.min(20,Math.max(8,Math.hypot(vel.x,vel.z)*2));vel.set(nx*speed,0,nz*speed);d.pulse=.25}
 
  const speed=vel.length(),speedLimit=d.type==='booster'?56:44;if(speed>speedLimit)vel.multiplyScalar(speedLimit/speed)}
 // Physical collision against the two fixed triangular side boosters.
@@ -491,7 +491,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   });
  }
  if(!running)advanceFlippers(dt);
- devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*d.spin;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else if(d.type!=='spinner')d.g.scale.y=1;});
+ devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*d.spin*5;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else if(d.type!=='spinner')d.g.scale.y=1;});
  updateStuckEscape(dt);
  if(running){
   goalElapsed+=dt;updateGoalSize();
@@ -520,7 +520,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v73 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v74 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
