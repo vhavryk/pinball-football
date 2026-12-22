@@ -504,13 +504,12 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
    if(!onRamp&&ball.position.y<=FLOOR_Y){ball.position.y=FLOOR_Y;vel.y=vel.y<-.9?-vel.y*.18:0;}
    const dragFactor=Math.pow(.997,sub*60);vel.x*=dragFactor;vel.z*=dragFactor;
    if(onRamp)continue;
-   // Straight side walls; leave the corner zones for smooth circular transitions.
-   if(Math.abs(ball.position.z)<8.7){if(ball.position.x<-5.55){ball.position.x=-5.55;vel.x=Math.abs(vel.x)*1.5;vel.z*=1.08;}if(ball.position.x>5.55){ball.position.x=5.55;vel.x=-Math.abs(vel.x)*1.5;vel.z*=1.08;}}
-   // Goal openings remain in the middle of each end wall.
-   if(Math.abs(ball.position.x)<4.55){if(ball.position.z<-9.7){if(Math.abs(ball.position.x)<.78*goalScale){goal(true)}else{ball.position.z=-9.7;vel.z=Math.abs(vel.z)*1.35;vel.x*=1.08;}}if(ball.position.z>9.7){if(Math.abs(ball.position.x)<.78*goalScale){goal(false)}else{ball.position.z=9.7;vel.z=-Math.abs(vel.z)*1.35;vel.x*=1.08;}}}
-   // Rounded inner corner collision: reflect from a circular arc instead of trapping the ball in a 90-degree corner.
-   if(Math.abs(ball.position.x)>4.85&&Math.abs(ball.position.z)>9.0){const sx=Math.sign(ball.position.x),sz=Math.sign(ball.position.z),cx=sx*4.85,cz=sz*9.0;let dx=ball.position.x-cx,dz=ball.position.z-cz,dist=Math.hypot(dx,dz),limit=.36;if(dist>limit){if(dist<1e-5){dx=sx;dz=sz;dist=Math.SQRT2}const nx=dx/dist,nz=dz/dist;ball.position.x=cx+nx*limit;ball.position.z=cz+nz*limit;const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=1.72*vn*nx;vel.z-=1.72*vn*nz;vel.multiplyScalar(1.04)}}}
    if(running&&ball.position.y<=FLOOR_Y+.24){devices.forEach(hitDevice);hitFlippers();}
+   // Continuous rounded rectangle boundary, including after device penetration correction.
+   if(running){const p=ball.position;const ax=Math.abs(p.x),az=Math.abs(p.z);
+   if(az>=9.38&&ax<.78*goalScale){goal(p.z<0);}
+   else{const cx=4.85,cz=9.0,r=.38;const dx=Math.max(0,ax-cx),dz=Math.max(0,az-cz),dist=Math.hypot(dx,dz);
+   if(dist>r){const nx=Math.sign(p.x)*dx/dist,nz=Math.sign(p.z)*dz/dist;const penetration=dist-r;p.x-=nx*penetration;p.z-=nz*penetration;const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=2.35*vn*nx;vel.z-=2.35*vn*nz;}}}}
    limitBallSpeed();
   }
 
@@ -518,7 +517,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v67 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v68 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
