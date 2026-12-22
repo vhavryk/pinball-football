@@ -133,6 +133,9 @@ function makeSoccerGoal(team,z){const g=new THREE.Group();g.position.set(0,-.1,z
 const goalMarkers=[makeSoccerGoal(red,-9.7),makeSoccerGoal(blue,9.7)];let goalElapsed=0,goalScale=1;
 function updateGoalSize(){goalScale=Math.min(2,Math.pow(1.05,Math.floor(goalElapsed)));for(const m of goalMarkers)m.scale.x=goalScale;for(const rail of goalWalls)rail.scale.x=4.85-.82*goalScale;}box(11.8,.025,.035,line,0,-.08,0);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,6,48),line);ring.rotation.x=Math.PI/2;ring.position.y=-.08;scene.add(ring);
 // Raised mirrored launch ramps. Their axes point diagonally toward midfield.
+// Spring by Poly by Google (ftwotKXssxx): reconstructed from source mesh's 8-turn helix, 8 segments per turn, octagonal wire.
+function makeSpringGeometry(){const p=[],idx=[];for(let i=0;i<=64;i++){const a=i*Math.PI/4;for(let j=0;j<8;j++){const b=j*Math.PI/4,rad=.85+.15*Math.cos(b);p.push(rad*Math.cos(a)*.10,rad*Math.sin(a)*.10,(i/64*5+.15*Math.sin(b)-.15)*1.72/5.3-.44);}}for(let i=0;i<64;i++)for(let j=0;j<8;j++){const a=i*8+j,b=i*8+(j+1)%8;idx.push(a,b,a+8,b,b+8,a+8);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g;}
+const springGeometry=makeSpringGeometry();
 const launchLanes={};
 function lane(x,z,team,dir,key){
  const g=new THREE.Group();g.position.set(x,1.12,z);
@@ -146,7 +149,7 @@ function lane(x,z,team,dir,key){
  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,12),team);arrow.rotation.x=-Math.PI/2;arrow.position.set(0,.22,-1.12);g.add(arrow);
  // Metal compression spring sits at the rear end of the raised plank.
  const launcher=addMachinePart('launcher',team,g);
- const spring=launcher.children[0],handle=launcher.children[1],tip=launcher.children[2];spring.position.y=.13;tip.position.y=.13;
+ const spring=launcher.children[0],handle=launcher.children[1],tip=launcher.children[2];spring.geometry=springGeometry;spring.material=new THREE.MeshStandardMaterial({color:0xc4cbd0,metalness:.8,roughness:.28,side:THREE.DoubleSide});spring.position.y=.13;tip.position.y=.13;
  const outline=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.16,.38,4.02)),new THREE.LineBasicMaterial({color:0xffdf65,transparent:true,opacity:.95,depthTest:false}));outline.position.y=.14;outline.renderOrder=10;outline.visible=false;g.add(outline);launchLanes[key]={g,x,z,angle:inwardAngle,spring,handle,tip,outline};return g;
 }
 lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
@@ -517,7 +520,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v71 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v72 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
