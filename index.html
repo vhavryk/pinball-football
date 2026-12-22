@@ -142,7 +142,7 @@ function lane(x,z,team,dir,key){
  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,12),team);arrow.rotation.x=-Math.PI/2;arrow.position.set(0,.22,-1.12);g.add(arrow);
  // Metal compression spring sits at the rear end of the raised plank.
  const launcher=addMachinePart('launcher',team,g);
- const spring=launcher.children[0],handle=launcher.children[1],tip=launcher.children[2];
+ const spring=launcher.children[0],handle=launcher.children[1],tip=launcher.children[2];spring.position.y=.13;tip.position.y=.13;
  launchLanes[key]={g,x,z,angle:inwardAngle,spring,handle,tip};return g;
 }
 lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
@@ -205,7 +205,7 @@ function makeSideBooster(side){
 }
 makeSideBooster(-1);makeSideBooster(1);
 // flippers at both ends: pairs, manually actuated while playing
-const flippers=[];function makeFlipper(x,z,team,side){const g=new THREE.Group();g.position.set(x,.22,z);scene.add(g);const dir=side;const length=2.25;const teamSign=team===blue?1:-1;const rest=-side*teamSign*Math.PI/4;const paddle=addMachinePart('flipper',team,g);paddle.scale.x=dir;g.rotation.y=rest;flippers.push({g,paddle,x,z,team,side,length,rest,raised:rest+side*Math.PI/6,up:false});}
+const flippers=[];function makeFlipper(x,z,team,side){const g=new THREE.Group();g.position.set(x,.22,z);scene.add(g);const dir=side;const length=2.25;const teamSign=team===blue?1:-1;const rest=-side*teamSign*Math.PI/4;const paddle=addMachinePart('flipper',team,g);paddle.scale.x=dir;g.rotation.y=rest;flippers.push({g,paddle,x,z,team,side,length,rest,raised:rest+side*teamSign*Math.PI/3,up:false});}
 makeFlipper(-3.4,8.45,blue,1);makeFlipper(3.4,8.45,blue,-1);makeFlipper(3.4,-8.45,red,-1);makeFlipper(-3.4,-8.45,red,1);
 // ball + plunger channel
 // Original GLB ball: welded vertices, 320 original triangles, fixed neutral metallic color.
@@ -353,7 +353,7 @@ $('phaseBtn').onclick=()=>{
 $('teamBtn').onclick=()=>{};
 function launchBall(){
  if(phase!=='play'||running)return;
- launchPower=8+plungerPull*16;running=true;const a=launchLanes[launchTeam].angle;
+ launchPower=16+plungerPull*32;running=true;const a=launchLanes[launchTeam].angle;
  vel.set(-Math.sin(a)*launchPower,0,-Math.cos(a)*launchPower);
  setPull(0);plungerPointer=null;plunger.classList.remove('pulling');syncServeControls();
  hint.textContent='';
@@ -397,7 +397,7 @@ function hitDevice(d){const dx=ball.position.x-d.x,dz=ball.position.z-d.z,dist=M
  }else if(d.type==='spinner'){const a=d.arm.rotation.y;const tx=Math.cos(a),tz=Math.sin(a);vel.set(tx*10+nx*3,0,tz*10+nz*3);d.arm.rotation.y+=Math.PI*.9;
  }else if(d.type==='booster'){vel.set(nx*7,0,nz*7);vel.multiplyScalar(4.0);d.pulse=.25}
 
- const speed=vel.length(),speedLimit=d.type==='booster'?28:22;if(speed>speedLimit)vel.multiplyScalar(speedLimit/speed)}
+ const speed=vel.length(),speedLimit=d.type==='booster'?56:44;if(speed>speedLimit)vel.multiplyScalar(speedLimit/speed)}
 // Physical collision against the two fixed triangular side boosters.
 function hitSideBoosters(dt){
  sideBoosters.forEach(b=>{
@@ -416,7 +416,7 @@ function hitSideBoosters(dt){
   ball.position.x=best.qx+nx*(radius+.012);ball.position.z=best.qz+nz*(radius+.012);
   const vn=vel.x*nx+vel.z*nz;if(vn<0){vel.x-=1.75*vn*nx;vel.z-=1.75*vn*nz;}
   vel.x+=-b.side*5.5;vel.z+=Math.sign(best.qz||1)*.7;
-  const sp=vel.length();if(sp>25)vel.multiplyScalar(25/sp);
+  const sp=vel.length();if(sp>50)vel.multiplyScalar(50/sp);
   b.cooldown=.16;flashDevice(b);
  });
 }
@@ -450,8 +450,8 @@ function hitFlippers(){
   const vn=rvx*nx+rvz*nz;
   if(vn<0){const restitution=f.up?.88:.72;rvx-=(1+restitution)*vn*nx;rvz-=(1+restitution)*vn*nz;vel.x=rvx+pvx;vel.z=rvz+pvz;}
   // A raised flipper actively kicks the ball toward the center of the field.
-  if(f.up){const forward=f.team===blue?-1:1;const kick=10.5+Math.min(5,Math.hypot(vel.x,vel.z)*.14);vel.x+=(-f.side)*1.2;vel.z+=forward*kick;f.up=false;}
-  const speed=Math.hypot(vel.x,vel.z);if(speed>24){vel.x*=24/speed;vel.z*=24/speed;}
+  if(f.up){const forward=f.team===blue?-1:1;const kick=21+Math.min(10,Math.hypot(vel.x,vel.z)*.28);vel.x+=(-f.side)*2.4;vel.z+=forward*kick;f.up=false;}
+  const speed=Math.hypot(vel.x,vel.z);if(speed>48){vel.x*=48/speed;vel.z*=48/speed;}
  });
 }
 
@@ -472,7 +472,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
  if(running){
   goalElapsed+=dt;updateGoalSize();
   // Four substeps prevent fast balls tunnelling through thin paddles and devices.
-  const steps=4, sub=dt/steps;
+  const steps=Math.max(4,Math.ceil(vel.length()*dt/.18)), sub=dt/steps;
   for(let step=0;step<steps&&running;step++){
    const lane=launchLanes[launchTeam];
    if(onRamp){const localZ=(ball.position.x-lane.x)*Math.sin(lane.angle)+(ball.position.z-lane.z)*Math.cos(lane.angle);if(localZ<=-1.95)onRamp=false;}
@@ -494,7 +494,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v40 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v41 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
