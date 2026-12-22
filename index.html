@@ -121,20 +121,7 @@ function addMachinePart(key,team,parent){
  return group;
 }
 function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
-function arcadeArtwork(){
- const c=document.createElement('canvas');c.width=1024;c.height=2048;const g=c.getContext('2d'),w=c.width,h=c.height;
- const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#853b49');bg.addColorStop(.48,'#253d50');bg.addColorStop(.52,'#253d50');bg.addColorStop(1,'#175c83');g.fillStyle=bg;g.fillRect(0,0,w,h);
- for(let i=0;i<32;i++){const a=i*Math.PI/16;g.beginPath();g.moveTo(w/2,h/2);g.lineTo(w/2+2400*Math.cos(a),h/2+2400*Math.sin(a));g.lineTo(w/2+2400*Math.cos(a+.09),h/2+2400*Math.sin(a+.09));g.closePath();g.fillStyle='rgba(255,230,180,.055)';g.fill();}
- for(let side=0;side<2;side++){g.save();if(side){g.translate(w,h);g.rotate(Math.PI);}g.strokeStyle='#e4bd78';g.lineWidth=5;g.strokeRect(38,35,w-76,h/2-65);g.strokeStyle='rgba(255,255,255,.24)';g.lineWidth=3;g.strokeRect(65,65,w-130,h/2-125);
- for(const x of [170,854]){for(let y=320;y<850;y+=115){g.beginPath();g.moveTo(x-45,y-24);g.lineTo(x,y+18);g.lineTo(x+45,y-24);g.strokeStyle='rgba(255,220,150,.27)';g.lineWidth=12;g.stroke();}}
- g.textAlign='center';g.font='bold 45px sans-serif';g.fillStyle='rgba(255,230,185,.7)';g.fillText(side?'BLUE TEAM':'RED TEAM',512,190);g.font='bold 24px sans-serif';g.fillText('ARCADE FOOTBALL',512,230);
- for(let i=0;i<5;i++){const x=312+i*100,y=275;g.beginPath();for(let j=0;j<10;j++){const a=j*Math.PI/5-Math.PI/2,r=j%2?9:20;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));}g.closePath();g.fillStyle='#d8b26c';g.fill();}
- g.restore();}
- g.fillStyle='rgba(10,20,35,.16)';g.fillRect(410,0,204,h);g.strokeStyle='rgba(230,220,190,.45)';g.setLineDash([14,18]);g.lineWidth=3;for(const x of [410,614]){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}g.setLineDash([]);
- g.textAlign='center';g.font='bold 42px sans-serif';g.fillStyle='#d8c7a4';g.fillText('PINBALL',512,945);g.fillText('FOOTBALL',512,1120);
- const t=new THREE.CanvasTexture(c);if('colorSpace' in t)t.colorSpace=THREE.SRGBColorSpace;else t.encoding=THREE.sRGBEncoding;t.anisotropy=mobile?2:4;return t;
-}
-const floor=box(12,.5,20,turf,0,-.35,0);floor.receiveShadow=true;const artwork=new THREE.Mesh(new THREE.PlaneGeometry(12,20),new THREE.MeshStandardMaterial({map:arcadeArtwork(),roughness:.76,metalness:.04}));artwork.rotation.x=-Math.PI/2;artwork.position.y=-.098;artwork.receiveShadow=true;scene.add(artwork);
+const floor=box(12,.5,20,turf,0,-.35,0);floor.receiveShadow=true;
 // Permanent visual marker: vertical no-placement lane, exactly 20% of board width.
 const centerNoPlace=new THREE.Mesh(new THREE.PlaneGeometry(2.4,20),new THREE.MeshBasicMaterial({color:0xff3344,transparent:true,opacity:.10,depthWrite:false}));centerNoPlace.rotation.x=-Math.PI/2;centerNoPlace.position.set(0,-.085,0);scene.add(centerNoPlace);// Straight rails meet the rounded corners tangentially; the curved sections sit on the field boundary.
 box(.35,.8,18,dark,-5.73,.2,0);box(.35,.8,18,dark,5.73,.2,0);
@@ -284,7 +271,7 @@ let selectedDevice=null,validCells=[];
 function showPlacementHints(d){validCells=[];
  zoneGroup.visible=true;
  for(let x=-5.0;x<=5.001;x+=.65)for(let z=-9.0;z<=9.001;z+=.65){if(d?validPlacement(d,x,z):devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))validCells.push({x,z});}
- zoneTiles.forEach((m,i)=>{const c=validCells[i];m.visible=!!c;if(c)m.position.set(c.x,.025,c.z);});
+ zoneTiles.forEach((m,i)=>{const c=validCells[i];m.visible=!!c;if(c)m.position.set(c.x,-.055,c.z);});
  selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
 
@@ -512,7 +499,7 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v33 · Arcade';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v34 · Arcade';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
