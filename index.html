@@ -74,7 +74,9 @@ function fitCamera(overhead){
  let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
  // Align the projected lower edge to the bottom of the screen, without cropping the far edge.
- camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-.997-low;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
+ camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-(low+high)*.5;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
+ // Stretch only the screen projection vertically to fill portrait displays; world physics stays unchanged.
+ const verticalScale=Math.min(1.6,1.97/Math.max(.01,high-low));camera.projectionMatrix.elements[5]*=verticalScale;camera.projectionMatrix.elements[9]*=verticalScale;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
  layoutFieldControls(w,h);
 }
@@ -258,15 +260,15 @@ function rememberPlayerFormation(){const snap=devices.filter(d=>d.team===blue).m
 function rememberGoal(blueScored){if(blueScored){aiMemory.aiConceded++;const spots=devices.filter(d=>d.team===blue).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)}));aiMemory.playerScoringSpots.push(...spots);if(aiMemory.playerScoringSpots.length>24)aiMemory.playerScoringSpots.splice(0,aiMemory.playerScoringSpots.length-24);}else{aiMemory.aiGoals++;aiMemory.aiWinningSetups.push(devices.filter(d=>d.team===red).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)})));if(aiMemory.aiWinningSetups.length>12)aiMemory.aiWinningSetups.shift();}saveAIMemory();}
 
 // Placement feedback: glowing selection ring plus green legal/red blocked cells.
-const zoneGreen=new THREE.MeshBasicMaterial({color:0x28e879,transparent:true,opacity:.19,depthWrite:false});
-const zoneRed=new THREE.MeshBasicMaterial({color:0xff3b45,transparent:true,opacity:.20,depthWrite:false});
+const zoneGreen=new THREE.MeshBasicMaterial({color:0x00ff65,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
+const zoneRed=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
 const zoneTileGeometry=new THREE.PlaneGeometry(.84,.84);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
-const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,300),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,300)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;zoneGroup.add(m);});
+const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,300),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,300)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
 const zoneMatrix=new THREE.Matrix4();const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.95,1.12,40),new THREE.MeshBasicMaterial({color:0xffe45c,transparent:true,opacity:.95,side:THREE.DoubleSide}));selectedRing.rotation.x=-Math.PI/2;selectedRing.visible=false;scene.add(selectedRing);
 function clearPlacementHints(){zoneGroup.visible=false;selectedRing.visible=false;}
 function showPlacementHints(d){
  zoneGroup.visible=true;const counts=[0,0];
- for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;zoneMatrix.makeTranslation(x,.012,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
+ for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
  zoneMeshes.forEach((m,i)=>{m.count=counts[i];m.instanceMatrix.needsUpdate=true;});
  selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
@@ -489,7 +491,7 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
   if(running){if(vel.length()<.4)vel.set((Math.random()-.5)*2,0,ball.position.z>0?-3:3);
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
- renderer.render(scene,camera)}requestAnimationFrame(animate);
+ zoneGroup.visible=phase==='setup';renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',resizeGame);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
