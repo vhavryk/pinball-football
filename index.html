@@ -27,7 +27,7 @@ html,body{height:100%;height:100dvh;overflow:hidden;touch-action:none}
 #hint,body.play #hint{z-index:5;bottom:max(3px,env(safe-area-inset-bottom));left:4px;right:4px;font-size:10px;padding:5px;max-height:44px;background:#10202bb8;pointer-events:none}
 body.ball-running #hint{display:none}
 #flippers,body.play #flippers{position:absolute;display:none;bottom:auto;right:auto;pointer-events:none;z-index:4}
-body.play.ball-running #flippers{display:flex}
+body.play #flippers{display:flex}
 .flipZone{width:50%;height:100%;pointer-events:auto;touch-action:none;display:flex;align-items:flex-end;justify-content:center;padding:0 0 8px;border:0;background:transparent;color:#e0f5ff;font-size:10px;text-shadow:0 1px 4px #000}
 .flipZone.active{background:linear-gradient(0deg,#39baff33,transparent 40%)}
 #flipR{margin-left:0}
@@ -205,7 +205,7 @@ function makeSideBooster(side){
 }
 makeSideBooster(-1);makeSideBooster(1);
 // flippers at both ends: pairs, manually actuated while playing
-const flippers=[];function makeFlipper(x,z,team,side){const g=new THREE.Group();g.position.set(x,.22,z);scene.add(g);const dir=side;const length=2.25;const teamSign=team===blue?1:-1;const rest=-side*teamSign*Math.PI/4;const paddle=addMachinePart('flipper',team,g);paddle.scale.x=dir;g.rotation.y=rest;flippers.push({g,paddle,x,z,team,side,length,rest,raised:rest+side*.42,up:false});}
+const flippers=[];function makeFlipper(x,z,team,side){const g=new THREE.Group();g.position.set(x,.22,z);scene.add(g);const dir=side;const length=2.25;const teamSign=team===blue?1:-1;const rest=-side*teamSign*Math.PI/4;const paddle=addMachinePart('flipper',team,g);paddle.scale.x=dir;g.rotation.y=rest;flippers.push({g,paddle,x,z,team,side,length,rest,raised:rest+side*Math.PI/6,up:false});}
 makeFlipper(-3.4,8.45,blue,1);makeFlipper(3.4,8.45,blue,-1);makeFlipper(3.4,-8.45,red,-1);makeFlipper(-3.4,-8.45,red,1);
 // ball + plunger channel
 // Original GLB ball: welded vertices, 320 original triangles, fixed neutral metallic color.
@@ -374,7 +374,7 @@ document.addEventListener('fullscreenchange',updateFullscreen);document.addEvent
 function controlFlipper(index,down){const team=activeTeam==='blue'?blue:red;const pair=flippers.filter(f=>f.team===team);if(pair[index])pair[index].up=down;}
 [['flipL',0],['flipR',1]].forEach(([id,i])=>{
  const b=$(id),st=swipeState[i];
- b.addEventListener('pointerdown',e=>{if(phase!=='play'||!running||st.id!==null)return;e.preventDefault();st.id=e.pointerId;st.startY=e.clientY;st.triggered=false;b.setPointerCapture(e.pointerId);});
+ b.addEventListener('pointerdown',e=>{if(phase!=='play'||st.id!==null)return;e.preventDefault();st.id=e.pointerId;st.startY=e.clientY;st.triggered=false;b.setPointerCapture(e.pointerId);});
  b.addEventListener('pointermove',e=>{if(st.id!==e.pointerId)return;e.preventDefault();if(st.startY>e.clientY){st.startY=e.clientY;st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);b.classList.add('active');}});
  function end(e,cancel=false){if(st.id!==e.pointerId)return;if(!cancel&&!st.triggered&&st.startY>e.clientY){st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);}st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
  b.addEventListener('pointerup',e=>end(e));b.addEventListener('pointercancel',e=>end(e,true));b.addEventListener('lostpointercapture',e=>end(e,true));
@@ -494,7 +494,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v39 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v40 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
