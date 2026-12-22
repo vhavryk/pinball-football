@@ -269,7 +269,7 @@ function clearPlacementHints(){zoneGroup.visible=false;selectedRing.visible=fals
 function showPlacementHints(d){
  zoneGroup.visible=true;const counts=[0,0];
  for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
- zoneMeshes.forEach((m,i)=>{m.count=counts[i];m.instanceMatrix.needsUpdate=true;});
+ zoneMeshes.forEach((m,i)=>{m.count=i===1?counts[i]:0;m.instanceMatrix.needsUpdate=true;});
  selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
 
@@ -343,7 +343,7 @@ function setPhase(p){
  if(p!=='play')resetServe();
  $('phase').textContent='ФАЗА: '+(p==='setup'?'РАССТАНОВКА':'РОЗЫГРЫШ');
  $('phaseBtn').textContent=p==='setup'?'ИГРАТЬ':'РАССТАНОВКА';$('teamBtn').disabled=p!=='setup';
- hint.textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Расставь четыре синих устройства. Центральная полоса и зоны ворот закрыты; красное — запрещено, зелёное — разрешено.'):'';
+ hint.textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Расставь четыре синих устройства. Центральная полоса и зоны ворот закрыты; зелёные клетки — разрешённые позиции.'):'';
  syncServeControls();if(p==='setup')showPlacementHints(null);
 }
 $('phaseBtn').onclick=()=>{
