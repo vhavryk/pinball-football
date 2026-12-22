@@ -74,7 +74,7 @@ function fitCamera(overhead){
  let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
  // Align the projected lower edge to the bottom of the screen, without cropping the far edge.
- camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-(low+high)*.5;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
+ camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-.997-low;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
  layoutFieldControls(w,h);
 }
@@ -84,7 +84,7 @@ function layoutFieldControls(w,h){
  const corners=[];for(const x of [-6,6])for(const z of [-10,10])corners.push(screen(x,.1,z));
  const left=clamp(Math.min(...corners.map(q=>q.x)),0,w),right=clamp(Math.max(...corners.map(q=>q.x)),0,w);
  const topEdge=clamp(Math.min(...corners.map(q=>q.y)),0,h),bottom=clamp(Math.max(...corners.map(q=>q.y)),0,h);
- Object.assign($('flippers').style,{left:left+'px',top:topEdge+'px',width:(right-left)+'px',height:(bottom-topEdge)+'px'});
+ Object.assign($('flippers').style,{left:'0px',top:'0px',width:w+'px',height:h+'px'});
  const launch=laneWorldPoint('blue',.45,.15),anchor=screen(launch.x,1.5,launch.z);
  const px=clamp(anchor.x,Math.min(left+31,w*.5),Math.max(right-31,w*.5));
  const py=clamp(anchor.y,Math.min(topEdge+52,h*.5),Math.max(bottom-52,h*.5));
@@ -247,7 +247,7 @@ function updateAutoServe(dt){
  setPull(aiLaunchTarget*t*t*(3-2*t));
  if(aiLaunchElapsed>=.98)launchBall();
 }
-function updatePlayerSwipes(now){for(let i=0;i<2;i++){const st=swipeState[i];if(st.id===null&&st.until>0&&now>=st.until){st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}}
+function updatePlayerSwipes(now){for(let i=0;i<2;i++){const st=swipeState[i];if(st.until>0&&now>=st.until){st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}}
 
 // Persistent adaptive opponent memory. Only compact tactical statistics are stored.
 const AI_MEMORY_KEY='pinballFootballAI_v1';
@@ -266,9 +266,9 @@ const zoneMatrix=new THREE.Matrix4();const selectedRing=new THREE.Mesh(new THREE
 function clearPlacementHints(){zoneGroup.visible=false;selectedRing.visible=false;}
 function showPlacementHints(d){
  zoneGroup.visible=true;const counts=[0,0];
- for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=validPlacement(d,x,z)?1:0;zoneMatrix.makeTranslation(x,.012,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
+ for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;zoneMatrix.makeTranslation(x,.012,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
  zoneMeshes.forEach((m,i)=>{m.count=counts[i];m.instanceMatrix.needsUpdate=true;});
- selectedRing.visible=true;selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);
+ selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
 
 function ownHalf(d){return activeTeam==='blue'?d.team===blue:d.team===red}
@@ -342,7 +342,7 @@ function setPhase(p){
  $('phase').textContent='ФАЗА: '+(p==='setup'?'РАССТАНОВКА':'РОЗЫГРЫШ');
  $('phaseBtn').textContent=p==='setup'?'ИГРАТЬ':'РАССТАНОВКА';$('teamBtn').disabled=p!=='setup';
  hint.textContent=p==='setup'?(goalSetup?'После гола можно передвинуть только ОДНО синее устройство. Затем мини-ИИ передвинет одно красное.':'Расставь четыре синих устройства. Центральная полоса и зоны ворот закрыты; красное — запрещено, зелёное — разрешено.'):'';
- syncServeControls();
+ syncServeControls();if(p==='setup')showPlacementHints(null);
 }
 $('phaseBtn').onclick=()=>{
  if(phase==='setup'){
@@ -376,8 +376,8 @@ function controlFlipper(index,down){const team=activeTeam==='blue'?blue:red;cons
 [['flipL',0],['flipR',1]].forEach(([id,i])=>{
  const b=$(id),st=swipeState[i];
  b.addEventListener('pointerdown',e=>{if(phase!=='play'||!running||st.id!==null)return;e.preventDefault();st.id=e.pointerId;st.startY=e.clientY;st.triggered=false;b.setPointerCapture(e.pointerId);});
- b.addEventListener('pointermove',e=>{if(st.id!==e.pointerId)return;e.preventDefault();if(!st.triggered&&st.startY-e.clientY>=9){st.triggered=true;st.until=performance.now()+140;controlFlipper(i,true);b.classList.add('active');}});
- function end(e,cancel=false){if(st.id!==e.pointerId)return;st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
+ b.addEventListener('pointermove',e=>{if(st.id!==e.pointerId)return;e.preventDefault();if(st.startY-e.clientY>=4){st.startY=e.clientY;st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);b.classList.add('active');}});
+ function end(e,cancel=false){if(st.id!==e.pointerId)return;if(!cancel&&!st.triggered&&st.startY-e.clientY>=4){st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);}st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
  b.addEventListener('pointerup',e=>end(e));b.addEventListener('pointercancel',e=>end(e,true));b.addEventListener('lostpointercapture',e=>end(e,true));
 });
 plunger.addEventListener('pointerdown',e=>{if(phase!=='play'||running||launchTeam!=='blue'||plungerPointer!==null)return;e.preventDefault();plungerPointer=e.pointerId;plungerStart=e.clientY;plunger.setPointerCapture(e.pointerId);plunger.classList.add('pulling');});
@@ -388,7 +388,7 @@ plunger.addEventListener('pointercancel',cancelPlunger);plunger.addEventListener
 function pointer(e){const r=canvas.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const p=new THREE.Vector3();ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.1),p);return p}
 canvas.addEventListener('pointerdown',e=>{if(phase!=='setup'||(goalSetup&&blueMoved))return;const p=pointer(e);let best=null,bd=1.35;devices.forEach(d=>{if(!ownHalf(d))return;const dist=Math.hypot(p.x-d.x,p.z-d.z);if(dist<bd){bd=dist;best=d}});if(best){drag=best;dragMoved=false;showPlacementHints(best);canvas.setPointerCapture(e.pointerId)}});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointer(e),x=Math.max(-5.05,Math.min(5.05,p.x)),z=Math.max(-9.4,Math.min(9.4,p.z));if(validPlacement(drag,x,z)){if(Math.hypot(x-drag.x,z-drag.z)>.08)dragMoved=true;drag.x=x;drag.z=z;drag.g.position.x=x;drag.g.position.z=z;selectedRing.position.set(x,.045,z);}});
-canvas.addEventListener('pointerup',()=>{if(drag&&dragMoved){rememberPlayerFormation();}if(drag&&goalSetup&&dragMoved){blueMoved=true;hint.textContent='Одно синее устройство перемещено. Заверши ход — мини-ИИ передвинет одно красное.';}drag=null;clearPlacementHints()});canvas.addEventListener('pointercancel',()=>{drag=null;clearPlacementHints()});
+canvas.addEventListener('pointerup',()=>{if(drag&&dragMoved){rememberPlayerFormation();}if(drag&&goalSetup&&dragMoved){blueMoved=true;hint.textContent='Одно синее устройство перемещено. Заверши ход — мини-ИИ передвинет одно красное.';}drag=null;if(phase==='setup')showPlacementHints(null);else clearPlacementHints()});canvas.addEventListener('pointercancel',()=>{drag=null;if(phase==='setup')showPlacementHints(null);else clearPlacementHints()});
 function goal(teamScored){rememberGoal(teamScored);if(teamScored)scoreB++;else scoreR++;score.textContent=`🔵 ${scoreB} : ${scoreR} 🔴`;setBallStart(teamScored?'red':'blue');goalSetup=true;blueMoved=false;drag=null;running=false;setPhase('setup');hint.textContent='ГОЛ! Теперь можно передвинуть только одно синее устройство. После завершения мини-ИИ передвинет одно красное.';$('plunger').style.display='none';}
 function hitDevice(d){const dx=ball.position.x-d.x,dz=ball.position.z-d.z,dist=Math.hypot(dx,dz);if(dist>d.r+.16||dist<.001)return;const nx=dx/dist,nz=dz/dist;flashDevice(d);ball.position.x=d.x+nx*(d.r+.17);ball.position.z=d.z+nz*(d.r+.17);if(d.type==='static'){// fixed-angle deflector: only collision geometry, angle never changes
  const a=d.side*.48;let tx=Math.cos(a),tz=Math.sin(a);if(tx*nx+tz*nz<0){tx=-tx;tz=-tz}vel.set(tx*10+nx*2.2,0,tz*10+nz*2.2);
