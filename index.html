@@ -62,10 +62,10 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError(
 function fitCamera(overhead){
  const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
  camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix();
- const baseY=26,baseZ=overhead?.01:8,points=[];
+ const baseY=26,baseZ=overhead?.01:(w/h<.8?5:8),points=[];
  for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
  for(const team of ['blue','red'])for(const lx of [-.57,.57])for(const lz of [-2.02,2.02]){
-  const p=laneWorldPoint(team,lx,lz);for(const y of [.0,.98])points.push(new THREE.Vector3(p.x,y,p.z));
+  const p=laneWorldPoint(team,lx,lz);for(const y of [.0,1.85])points.push(new THREE.Vector3(p.x,y,p.z));
  }
  const p=new THREE.Vector3();
  function fits(scale){camera.position.set(0,baseY*scale,baseZ*scale);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
@@ -74,7 +74,7 @@ function fitCamera(overhead){
  let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
  // Align the projected lower edge to the bottom of the screen, without cropping the far edge.
- camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=Math.min(.997-high,-.997-low);camera.setViewOffset(w,h,0,offset*h*.5,w,h);
+ camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-(low+high)*.5;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
  layoutFieldControls(w,h);
 }
@@ -85,7 +85,7 @@ function layoutFieldControls(w,h){
  const left=clamp(Math.min(...corners.map(q=>q.x)),0,w),right=clamp(Math.max(...corners.map(q=>q.x)),0,w);
  const topEdge=clamp(Math.min(...corners.map(q=>q.y)),0,h),bottom=clamp(Math.max(...corners.map(q=>q.y)),0,h);
  Object.assign($('flippers').style,{left:left+'px',top:topEdge+'px',width:(right-left)+'px',height:(bottom-topEdge)+'px'});
- const launch=laneWorldPoint('blue',.45,.15),anchor=screen(launch.x,.75,launch.z);
+ const launch=laneWorldPoint('blue',.45,.15),anchor=screen(launch.x,1.5,launch.z);
  const px=clamp(anchor.x,Math.min(left+31,w*.5),Math.max(right-31,w*.5));
  const py=clamp(anchor.y,Math.min(topEdge+52,h*.5),Math.max(bottom-52,h*.5));
  Object.assign($('plunger').style,{left:px+'px',top:py+'px'});
@@ -133,14 +133,14 @@ box(1.56,.15,.18,blue,0,.0,-9.96);box(1.56,.15,.18,red,0,.0,9.96);box(11.8,.025,
 // Raised mirrored launch ramps. Their axes point diagonally toward midfield.
 const launchLanes={};
 function lane(x,z,team,dir,key){
- const g=new THREE.Group();g.position.set(x,.48,z);
+ const g=new THREE.Group();g.position.set(x,1.12,z);
  // Local -Z is the launch direction; rotate each ramp toward the centre.
  const inwardAngle=-Math.atan2(4.95,7.35)+(key==='red'?Math.PI:0);
  g.rotation.y=inwardAngle;scene.add(g);
  box(1.02,.12,3.9,dark,0,0,0,g);
  box(.10,.34,3.9,team,-.51,.19,0,g);box(.10,.34,3.9,team,.51,.19,0,g);
  // Support feet visibly lift the plank above the playing surface.
- [-1.55,1.55].forEach(zp=>{box(.16,.48,.18,dark,-.38,-.27,zp,g);box(.16,.48,.18,dark,.38,-.27,zp,g)});
+ [-1.55,1.55].forEach(zp=>{box(.16,1.16,.18,dark,-.38,-.64,zp,g);box(.16,1.16,.18,dark,.38,-.64,zp,g)});
  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,12),team);arrow.rotation.x=-Math.PI/2;arrow.position.set(0,.22,-1.12);g.add(arrow);
  // Metal compression spring sits at the rear end of the raised plank.
  const pts=[];for(let i=0;i<=64;i++){const t=i/64,a=t*Math.PI*10;pts.push(new THREE.Vector3(.105*Math.cos(a),.13+.105*Math.sin(a),1.42-t*.72));}
@@ -151,7 +151,7 @@ function lane(x,z,team,dir,key){
 lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
 function laneWorldPoint(team,lx,lz){const L=launchLanes[team],c=Math.cos(L.angle),s=Math.sin(L.angle);return {x:L.x+lx*c+lz*s,z:L.z-lx*s+lz*c};}
 const devices=[];
-function makeStatic(x,z,team,side,advance=false){const g=new THREE.Group();g.position.set(x,.12,z);scene.add(g);const separator=addMachinePart('separator',team,g);separator.rotation.y=side*.48;g.scale.setScalar(.5);devices.push({type:'static',g,x,z,team,r:.51,side,advance,homeX:x,homeZ:z});}
+function makeStatic(x,z,team,side,advance=false){const g=new THREE.Group();g.position.set(x,.12,z);scene.add(g);const separator=addMachinePart('separator',team,g);separator.rotation.y=side*.48;g.scale.setScalar(1);devices.push({type:'static',g,x,z,team,r:1.02,side,advance,homeX:x,homeZ:z});}
 function makeSpinner(x,z,team){const g=new THREE.Group();g.position.set(x,.16,z);scene.add(g);addMachinePart('spinnerBase',team,g);const arm=new THREE.Group();g.add(arm);arm.rotation.y=team===blue?0:Math.PI;addMachinePart('spinner',team,arm);g.scale.setScalar(1.5);devices.push({type:'spinner',g,arm,x,z,team,r:1.38,spin:0,homeX:x,homeZ:z});}
 // The GLB is converted at build time: no GLTFLoader, fetch, or separate model file.
 // Shared geometry and surface maps; team-specific base and emissive colors.
@@ -221,6 +221,7 @@ for(const d of impactTargets){d.impactTime=0;d.impactMeshes=[];d.g.traverse(o=>{
 function flashDevice(d){if(d.impactTime>0){d.impactTime=.22;return;}const m=impactMaterials[impactIndex++%impactMaterials.length];for(const p of d.impactMeshes)p.mesh.material=m;d.impactTime=.22;}
 function updateImpact(dt){for(const d of impactTargets){if(d.impactTime<=0)continue;d.impactTime-=dt;if(d.impactTime<=0){d.impactTime=0;for(const p of d.impactMeshes)p.mesh.material=p.original;}}}
 if(!mobile){const lamp=new THREE.PointLight(0x9edcff,.7,2.5);ball.add(lamp);}
+const BALL_RADIUS=.32,FLOOR_Y=-.10+BALL_RADIUS,RAMP_Y=1.18+BALL_RADIUS,GRAVITY=9.81;let onRamp=false;
 let phase='setup',activeTeam='blue',running=false,top=false,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
 let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=$('hint');
 const plunger=$('plunger'),plungerKnob=$('plungerKnob');
@@ -297,7 +298,7 @@ function validPlacement(d,x,z){
  for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.35+d.r*.25,d.r+.8))return false;}
  return true;
 }
-function setBallStart(team){resetServe();launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,.91,p.z);vel.set(0,0,0);running=false;}
+function setBallStart(team){resetServe();launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
 // AI opponent evaluates tactical anchor points: two devices protect its half,
 // while one advances into the player's half. Placement legality is shared with the player.
 function computerSetup(oneOnly=false){
@@ -469,19 +470,24 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
   // Four substeps prevent fast balls tunnelling through thin paddles and devices.
   const steps=4, sub=dt/steps;
   for(let step=0;step<steps&&running;step++){
+   const lane=launchLanes[launchTeam];
+   if(onRamp){const localZ=(ball.position.x-lane.x)*Math.sin(lane.angle)+(ball.position.z-lane.z)*Math.cos(lane.angle);if(localZ<=-1.95)onRamp=false;}
+   if(onRamp){ball.position.y=RAMP_Y;vel.y=0;}else if(ball.position.y>FLOOR_Y||vel.y>0){vel.y-=GRAVITY*sub;}
    ball.position.addScaledVector(vel,sub);
-   vel.multiplyScalar(Math.pow(.997,sub*60));
+   if(!onRamp&&ball.position.y<=FLOOR_Y){ball.position.y=FLOOR_Y;vel.y=vel.y<-.9?-vel.y*.18:0;}
+   const dragFactor=Math.pow(.997,sub*60);vel.x*=dragFactor;vel.z*=dragFactor;
+   if(onRamp)continue;
    // Straight side walls; leave the corner zones for smooth circular transitions.
    if(Math.abs(ball.position.z)<8.7){if(ball.position.x<-5.55){ball.position.x=-5.55;vel.x=Math.abs(vel.x)*1.5;vel.z*=1.08;}if(ball.position.x>5.55){ball.position.x=5.55;vel.x=-Math.abs(vel.x)*1.5;vel.z*=1.08;}}
    // Goal openings remain in the middle of each end wall.
    if(Math.abs(ball.position.x)<4.55){if(ball.position.z<-9.7){if(Math.abs(ball.position.x)<.78){goal(true)}else{ball.position.z=-9.7;vel.z=Math.abs(vel.z)*1.35;vel.x*=1.08;}}if(ball.position.z>9.7){if(Math.abs(ball.position.x)<.78){goal(false)}else{ball.position.z=9.7;vel.z=-Math.abs(vel.z)*1.35;vel.x*=1.08;}}}
    // Rounded inner corner collision: reflect from a circular arc instead of trapping the ball in a 90-degree corner.
    if(Math.abs(ball.position.x)>4.85&&Math.abs(ball.position.z)>9.0){const sx=Math.sign(ball.position.x),sz=Math.sign(ball.position.z),cx=sx*4.85,cz=sz*9.0;let dx=ball.position.x-cx,dz=ball.position.z-cz,dist=Math.hypot(dx,dz),limit=.36;if(dist>limit){if(dist<1e-5){dx=sx;dz=sz;dist=Math.SQRT2}const nx=dx/dist,nz=dz/dist;ball.position.x=cx+nx*limit;ball.position.z=cz+nz*limit;const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=1.72*vn*nx;vel.z-=1.72*vn*nz;vel.multiplyScalar(1.04)}}}
-   if(running){devices.forEach(hitDevice);hitSideBoosters(sub);hitFlippers();}
+   if(running&&ball.position.y<=FLOOR_Y+.24){devices.forEach(hitDevice);hitSideBoosters(sub);hitFlippers();}
   }
 
   if(running){if(vel.length()<.4)vel.set((Math.random()-.5)*2,0,ball.position.z>0?-3:3);
-  ball.position.y=.34+Math.abs(Math.sin(now*.012))*.055;ball.rotation.x+=vel.z*dt;ball.rotation.z-=vel.x*dt;}
+  ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  renderer.render(scene,camera)}requestAnimationFrame(animate);
 addEventListener('resize',resizeGame);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;
