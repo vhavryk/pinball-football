@@ -110,7 +110,7 @@ for(const [key,parts] of Object.entries(machinePartsData)){
 function addMachinePart(key,team,parent){
  const group=new THREE.Group();parent.add(group);
  for(const {kind,geo} of machineParts[key]){
-  const material=kind==='team'?team:kind==='metal'?machineMetal:kind==='white'?white:dark;
+  const material=kind==='team'?team:kind==='metal'?machineMetal:kind==='white'?(key==='flipper'?team:white):dark;
   const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
  }
  return group;
@@ -501,7 +501,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v49 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v50 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
