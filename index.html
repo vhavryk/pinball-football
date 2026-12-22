@@ -75,8 +75,8 @@ function fitCamera(overhead){
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
  // Align the projected lower edge to the bottom of the screen, without cropping the far edge.
  camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-(low+high)*.5;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
- // Stretch only the screen projection vertically to fill portrait displays; world physics stays unchanged.
- const verticalScale=Math.min(1.6,1.97/Math.max(.01,high-low));camera.projectionMatrix.elements[5]*=verticalScale;camera.projectionMatrix.elements[9]*=verticalScale;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+
+ // Preserve the natural perspective and object proportions.
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
  layoutFieldControls(w,h);
 }
