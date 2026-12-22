@@ -156,7 +156,7 @@ function makeStatic(x,z,team,side,advance=false){const g=new THREE.Group();g.pos
 // Propeller by Poly by Google (1zye7aQfFSm), simplified blade outlines from source geometry.
 const propOutlines=[[[-.119,.188],[-.674,1.035],[-.646,1.079],[-.615,1.099],[-.547,1.07],[-.046,.199]],[[-.095,-.165],[-.772,-.97],[-.749,-1.017],[-.708,-1.036],[-.608,-.979],[-.065,-.2]],[[.23,-.009],[.642,.054],[1.302,-.008],[1.31,-.048],[1.298,-.091],[1.189,-.13],[.244,-.035]]];
 const propGeos=propOutlines.map(points=>{const shape=new THREE.Shape();points.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:false});g.rotateX(-Math.PI/2);return g;});
-function makeSpinner(x,z,team){const g=new THREE.Group();g.position.set(x,.16,z);scene.add(g);addMachinePart('spinnerBase',team,g);const arm=new THREE.Group();g.add(arm);arm.scale.setScalar(2/3);arm.rotation.y=team===blue?0:Math.PI;for(const geo of propGeos){const m=new THREE.Mesh(geo,team);m.position.y=.14;m.castShadow=true;arm.add(m);}const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.23,16),machineMetal);hub.position.y=.16;arm.add(hub);devices.push({type:'spinner',g,arm,x,z,team,r:.92,spin:0,homeX:x,homeZ:z});}
+function makeSpinner(x,z,team){const g=new THREE.Group();g.position.set(x,.16,z);scene.add(g);addMachinePart('spinnerBase',team,g);const arm=new THREE.Group();g.add(arm);arm.scale.setScalar(2/3);arm.rotation.y=team===blue?0:Math.PI;for(const geo of propGeos){const m=new THREE.Mesh(geo,team);m.position.y=.14;m.castShadow=true;arm.add(m);}const hub=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.23,16),machineMetal);hub.position.y=.16;arm.add(hub);devices.push({type:'spinner',g,arm,x,z,team,r:.92,spin:x<0?1:-1,homeX:x,homeZ:z});}
 // The GLB is converted at build time: no GLTFLoader, fetch, or separate model file.
 // Shared geometry and surface maps; team-specific base and emissive colors.
 const embeddedBumper=JSON.parse($('bumperAsset').textContent);$('bumperAsset').remove();
@@ -480,7 +480,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   });
  }
  if(!running)advanceFlippers(dt);
- devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*1.0;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else if(d.type!=='spinner')d.g.scale.y=1;});
+ devices.forEach(d=>{if(d.type==='spinner'){d.arm.rotation.y+=dt*d.spin;}if(d.type==='booster'){d.pulse=Math.max(0,d.pulse-dt);d.model.scale.y=1+Math.sin(d.pulse*45)*.16;}else if(d.type!=='spinner')d.g.scale.y=1;});
  if(phase==='play'&&running&&Math.hypot(vel.x,vel.y,vel.z)<.35){stuckTime+=dt;if(stuckTime>=3){stuckTime=0;recoverStuckBall();}}else stuckTime=0;
  if(running){
   goalElapsed+=dt;updateGoalSize();
@@ -508,7 +508,7 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v55 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v56 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
