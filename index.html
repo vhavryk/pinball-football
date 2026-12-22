@@ -55,7 +55,7 @@ async function loadThree(){if(window.THREE)return;const urls=['https://cdn.jsdel
 function startGame(){const $=id=>document.getElementById(id),canvas=$('view');
 const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c25);scene.fog=new THREE.Fog(0x101c25,25,46);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(0,17,20);camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError('WebGL потерял контекст. Перезапусти игру.');});
 // Fit the same camera angle to portrait screens without cropping the rails.
 // Fit the entire table to the actual canvas, including the launch ramps. HUD overlays it.
@@ -260,7 +260,7 @@ function rememberPlayerFormation(){const snap=devices.filter(d=>d.team===blue).m
 function rememberGoal(blueScored){if(blueScored){aiMemory.aiConceded++;const spots=devices.filter(d=>d.team===blue).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)}));aiMemory.playerScoringSpots.push(...spots);if(aiMemory.playerScoringSpots.length>24)aiMemory.playerScoringSpots.splice(0,aiMemory.playerScoringSpots.length-24);}else{aiMemory.aiGoals++;aiMemory.aiWinningSetups.push(devices.filter(d=>d.team===red).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)})));if(aiMemory.aiWinningSetups.length>12)aiMemory.aiWinningSetups.shift();}saveAIMemory();}
 
 // Placement feedback: glowing selection ring plus green legal/red blocked cells.
-const zoneGreen=new THREE.MeshBasicMaterial({color:0x00ff65,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
+const zoneGreen=new THREE.MeshBasicMaterial({color:0xc5efd5,transparent:true,opacity:.65,depthWrite:false,side:THREE.DoubleSide});
 const zoneRed=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
 const zoneTileGeometry=new THREE.PlaneGeometry(.59,.59);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
 const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,600),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,600)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
