@@ -39,7 +39,7 @@ body.play.ball-running #flippers{display:flex}
 body.play #phaseBtn{left:max(4px,env(safe-area-inset-left));top:max(3px,env(safe-area-inset-top));transform:none;padding:5px 8px;font-size:11px;min-height:34px;box-shadow:none}
 body.play #panel{left:110px}
 #hint:empty{display:none}
-#hint,#phase,#teamBtn,body.play #phaseBtn{display:none!important}#phaseBtn{background:#2563eb;border:1px solid #93b9ff;border-radius:7px;color:white;font-weight:900;letter-spacing:2px;min-width:140px}#score{background:linear-gradient(105deg,#1d4ed8 0%,#1d4ed8 25%,#172231 26%,#172231 74%,#b91c1c 75%);color:white;font:bold clamp(10px,3vw,17px) Arial,sans-serif;padding:8px 10px;border-radius:4px;white-space:nowrap}body.play #panel{left:0}#score{display:flex;align-items:stretch;justify-content:center;background:none;padding:0;gap:0;flex:1;max-width:440px;height:40px;overflow:hidden;text-shadow:none}#score span{display:flex;align-items:center;justify-content:center;padding:0 12px;font-weight:900}#score .teamBlue{background:#2563eb;flex:1;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}#score .teamRed{background:#dc2626;flex:1;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}#scoreDigits{background:#263342;font-size:24px;min-width:66px}#panel{justify-content:center;left:0;right:0}#phaseBtn{box-shadow:0 3px 10px #0005} #panel{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center;max-width:440px;margin:0 auto;gap:4px}#score{grid-column:1 / -1;width:100%;max-width:440px}#panel #viewBtn{justify-self:end;min-width:48px}#panel #fullBtn{justify-self:start;min-width:48px}#assetCredit{top:calc(max(3px,env(safe-area-inset-top)) + 82px)}</style></head><body>
+#hint,#phase,#teamBtn,body.play #phaseBtn{display:none!important}#phaseBtn{background:#2563eb;border:1px solid #93b9ff;border-radius:7px;color:white;font-weight:900;letter-spacing:2px;min-width:140px}#score{background:linear-gradient(105deg,#1d4ed8 0%,#1d4ed8 25%,#172231 26%,#172231 74%,#b91c1c 75%);color:white;font:bold clamp(10px,3vw,17px) Arial,sans-serif;padding:8px 10px;border-radius:4px;white-space:nowrap}body.play #panel{left:0}#score{display:flex;align-items:stretch;justify-content:center;background:none;padding:0;gap:0;flex:1;max-width:440px;height:40px;overflow:hidden;text-shadow:none}#score span{display:flex;align-items:center;justify-content:center;padding:0 12px;font-weight:900}#score .teamBlue{background:#2563eb;flex:1;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}#score .teamRed{background:#dc2626;flex:1;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}#scoreDigits{background:#263342;font-size:24px;min-width:66px}#panel{justify-content:center;left:0;right:0}#phaseBtn{box-shadow:0 3px 10px #0005} #panel{display:grid;grid-template-columns:1fr 1fr;justify-items:center;align-items:center;max-width:440px;margin:0 auto;gap:4px}#score{grid-column:1 / -1;width:100%;max-width:440px}#panel #viewBtn{justify-self:end;min-width:48px}#panel #fullBtn{justify-self:start;min-width:48px}#assetCredit{top:calc(max(3px,env(safe-area-inset-top)) + 82px)}#panel #viewBtn{justify-self:start}#panel #fullBtn{justify-self:end}#plunger{background:transparent;border:0;box-shadow:none;width:100px;height:130px;touch-action:none}#plungerTrack,#plunger small{visibility:hidden}</style></head><body>
 <div id="panel"><div id="score"><span class="teamBlue">PLAYER</span><span id="scoreDigits">0 : 0</span><span class="teamRed">CPU</span></div><button id="viewBtn" title="Change view">3D</button><button id="fullBtn" title="Fullscreen" aria-label="Fullscreen" aria-pressed="false">⛶</button><button id="teamBtn" disabled>CPU</button></div>
 <button id="phaseBtn" class="primary">PLAY</button><div id="phase">SETUP</div><div id="hint"></div><div id="flippers"><div id="flipL" class="flipZone" aria-label="Left flipper"></div><div id="flipR" class="flipZone" aria-label="Right flipper"></div></div><div id="plunger"><div id="plungerTrack"><div id="plungerKnob"></div></div><small>PULL ↓</small></div><canvas id="view"></canvas>
 <details id="assetCredit"><summary>3D ©</summary><div>Bumper: <a href="https://sketchfab.com/3d-models/bumper-waluigi-pinball-4f22292769b84e97907994cd6b5f180e" target="_blank" rel="noopener">Bumper Waluigi Pinball</a> — Maxime66410. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Scale, texture resolution and blue team colors adapted.<hr>Flippers, launcher, spinner, ball and separator: <a href="https://sketchfab.com/3d-models/pinball-machine-cc2a49ca2ad14910abce89b5a78bb09f" target="_blank" rel="noopener">Pinball Machine</a> — <a href="https://sketchfab.com/Ranguel" target="_blank" rel="noopener">Ranguel</a>. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Parts extracted, simplified, recolored and resized.</div></details>
@@ -54,13 +54,15 @@ window.addEventListener('unhandledrejection',e=>showBootError('Error: '+String(e
 async function loadThree(){if(window.THREE)return;const urls=['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js'];for(let i=0;i<urls.length;i++){bootStatus.textContent='Loading Three.js ('+(i+1)+'/'+urls.length+')…';await new Promise(resolve=>{const el=document.createElement('script');let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);el.onload=el.onerror=null;resolve()};const timer=setTimeout(()=>{el.remove();finish()},7000);el.onload=el.onerror=finish;el.src=urls[i];document.head.appendChild(el)});if(window.THREE)return;}throw new Error('Unable to load Three.js. Check your connection.');}
 function startGame(){const $=id=>document.getElementById(id),canvas=$('view');
 const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c25);scene.fog=new THREE.Fog(0x101c25,25,46);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(0,17,20);camera.lookAt(0,0,0);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c25);scene.fog=new THREE.Fog(0x101c25,25,46);const perspectiveCamera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150), overheadCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,150);let camera=perspectiveCamera;camera.position.set(0,17,20);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError('WebGL context lost. Restart the game.');});
 // Fit the same camera angle to portrait screens without cropping the rails.
 // Fit the entire table to the actual canvas, including the launch ramps. HUD overlays it.
 function fitCamera(overhead){
  const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+ camera=overhead?overheadCamera:perspectiveCamera;
+ if(overhead){const aspect=w/h,reserved=Math.min(110,h*.22),usable=1-reserved/h;const half=Math.max(7.5/aspect,11.5/usable);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.position.set(0,35,-half*reserved/h);camera.up.set(0,0,-1);camera.lookAt(0,0,-half*reserved/h);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);scene.fog.near=50;scene.fog.far=75;layoutFieldControls(w,h);return;}
  camera.aspect=w/h;camera.zoom=1;camera.clearViewOffset();camera.updateProjectionMatrix();
  const baseY=26,baseZ=overhead?.01:8,points=[];
  for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
@@ -80,7 +82,7 @@ function layoutFieldControls(w,h){
  const left=clamp(Math.min(...corners.map(q=>q.x)),0,w),right=clamp(Math.max(...corners.map(q=>q.x)),0,w);
  const topEdge=clamp(Math.min(...corners.map(q=>q.y)),0,h),bottom=clamp(Math.max(...corners.map(q=>q.y)),0,h);
  Object.assign($('flippers').style,{left:'0px',top:'0px',width:w+'px',height:h+'px'});
- const launch=laneWorldPoint('blue',.45,.15),anchor=screen(launch.x,1.5,launch.z);
+ const launch=laneWorldPoint('blue',0,.1),anchor=screen(launch.x,1.5,launch.z);
  const px=clamp(anchor.x,Math.min(left+31,w*.5),Math.max(right-31,w*.5));
  const py=clamp(anchor.y,Math.min(topEdge+52,h*.5),Math.max(bottom-52,h*.5));
  Object.assign($('plunger').style,{left:px+'px',top:py+'px'});
@@ -125,7 +127,7 @@ cornerRail(1,1);cornerRail(-1,1);cornerRail(1,-1);cornerRail(-1,-1);
 // goal openings in end walls (visual goal mouths)
 // Goal mouth visuals match the exact scoring width (1.56 units, centered at x=0).
 const goalMarkers=[box(1.56,.15,.18,blue,0,.0,-9.96),box(1.56,.15,.18,red,0,.0,9.96)];let goalElapsed=0,goalScale=1;
-function updateGoalSize(){goalScale=Math.min(2,Math.pow(1.05,Math.floor(goalElapsed)));for(const m of goalMarkers)m.scale.x=goalScale;const inner=1.7+.78*(goalScale-1),outer=4.85;for(const m of goalWalls){m.scale.x=(outer-inner)/3.15;m.position.x=Math.sign(m.position.x)*(outer+inner)/2;}}box(11.8,.025,.035,line,0,-.08,0);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,6,48),line);ring.rotation.x=Math.PI/2;ring.position.y=-.08;scene.add(ring);
+function updateGoalSize(){goalScale=Math.min(2,Math.pow(1.05,Math.floor(goalElapsed)));for(const m of goalMarkers)m.scale.x=goalScale;}box(11.8,.025,.035,line,0,-.08,0);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.025,6,48),line);ring.rotation.x=Math.PI/2;ring.position.y=-.08;scene.add(ring);
 // Raised mirrored launch ramps. Their axes point diagonally toward midfield.
 const launchLanes={};
 function lane(x,z,team,dir,key){
@@ -136,13 +138,12 @@ function lane(x,z,team,dir,key){
  box(1.02,.12,3.9,dark,0,0,0,g);
  box(.10,.34,3.9,team,-.51,.19,0,g);box(.10,.34,3.9,team,.51,.19,0,g);
  // Support feet visibly lift the plank above the playing surface.
- [-1.55,1.55].forEach(zp=>{box(.16,1.16,.18,dark,-.38,-.64,zp,g);box(.16,1.16,.18,dark,.38,-.64,zp,g)});
+ 
  const arrow=new THREE.Mesh(new THREE.ConeGeometry(.22,.6,12),team);arrow.rotation.x=-Math.PI/2;arrow.position.set(0,.22,-1.12);g.add(arrow);
  // Metal compression spring sits at the rear end of the raised plank.
- const pts=[];for(let i=0;i<=64;i++){const t=i/64,a=t*Math.PI*10;pts.push(new THREE.Vector3(.105*Math.cos(a),.13+.105*Math.sin(a),1.42-t*.72));}
- const spring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),mobile?40:64,.025,mobile?5:8,false),machineMetal);g.add(spring);
- addMachinePart('launcher',team,g);
- launchLanes[key]={g,x,z,angle:inwardAngle,spring};return g;
+ const launcher=addMachinePart('launcher',team,g);
+ const spring=launcher.children[0],handle=launcher.children[1],tip=launcher.children[2];
+ launchLanes[key]={g,x,z,angle:inwardAngle,spring,handle,tip};return g;
 }
 lane(-4.95,7.35,blue,-1,'blue');lane(4.95,-7.35,red,1,'red');
 function laneWorldPoint(team,lx,lz){const L=launchLanes[team],c=Math.cos(L.angle),s=Math.sin(L.angle);return {x:L.x+lx*c+lz*s,z:L.z-lx*s+lz*c};}
@@ -221,10 +222,10 @@ const BALL_RADIUS=.32,FLOOR_Y=-.10+BALL_RADIUS,RAMP_Y=1.18+BALL_RADIUS,GRAVITY=9
 let phase='setup',activeTeam='blue',running=false,top=false,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
 let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=$('hint');
 const plunger=$('plunger'),plungerKnob=$('plungerKnob');
-let plungerPointer=null,plungerStart=0,aiLaunchElapsed=-1,aiLaunchTarget=.75;
+const plungerAxis=new THREE.Vector2();let plungerStartX=0;let plungerPointer=null,plungerStart=0,aiLaunchElapsed=-1,aiLaunchTarget=.75;
 const swipeState=[{id:null,startY:0,triggered:false,until:0},{id:null,startY:0,triggered:false,until:0}];
-function setSpringPull(team,pull){const spring=launchLanes[team].spring;const scale=1-.62*pull;spring.scale.z=scale;spring.position.z=1.42*(1-scale);}
-function setPull(value){plungerPull=Math.max(0,Math.min(1,value));plungerKnob.style.top=(plungerPull*48)+'px';setSpringPull(launchTeam,plungerPull);}
+function setSpringPull(team,pull){const L=launchLanes[team],scale=1-.48*pull;L.spring.scale.z=scale;L.spring.position.z=1.28*(1-scale);L.tip.position.z=.8256*pull;}
+function setPull(value){plungerPull=Math.max(0,Math.min(1,value));plungerKnob.style.top=(plungerPull*48)+'px';setSpringPull(launchTeam,plungerPull);if(!running&&onRamp){const p=laneWorldPoint(launchTeam,0,-.85+.8256*plungerPull);ball.position.set(p.x,RAMP_Y,p.z);}}
 function resetPlayerSwipes(){for(let i=0;i<2;i++){const st=swipeState[i];st.id=null;st.triggered=false;st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}
 function resetServe(){aiLaunchElapsed=-1;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);setSpringPull('blue',0);setSpringPull('red',0);resetPlayerSwipes();}
 function syncServeControls(){
@@ -296,7 +297,7 @@ function validPlacement(d,x,z){
  for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.15,d.r+.65))return false;}
  return true;
 }
-function setBallStart(team){goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,0.92);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
+function setBallStart(team){goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,-.85);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
 // AI opponent evaluates tactical anchor points: two devices protect its half,
 // while one advances into the player's half. Placement legality is shared with the player.
 function computerSetup(oneOnly=false){
@@ -378,8 +379,8 @@ function controlFlipper(index,down){const team=activeTeam==='blue'?blue:red;cons
  function end(e,cancel=false){if(st.id!==e.pointerId)return;if(!cancel&&!st.triggered&&st.startY>e.clientY){st.triggered=true;st.until=performance.now()+260;controlFlipper(i,true);}st.id=null;if(cancel||!st.triggered||performance.now()>=st.until){st.until=0;controlFlipper(i,false);b.classList.remove('active');}}
  b.addEventListener('pointerup',e=>end(e));b.addEventListener('pointercancel',e=>end(e,true));b.addEventListener('lostpointercapture',e=>end(e,true));
 });
-plunger.addEventListener('pointerdown',e=>{if(phase!=='play'||running||launchTeam!=='blue'||plungerPointer!==null)return;e.preventDefault();plungerPointer=e.pointerId;plungerStart=e.clientY;plunger.setPointerCapture(e.pointerId);plunger.classList.add('pulling');});
-plunger.addEventListener('pointermove',e=>{if(plungerPointer!==e.pointerId)return;e.preventDefault();setPull((e.clientY-plungerStart)/58);});
+plunger.addEventListener('pointerdown',e=>{if(phase!=='play'||running||launchTeam!=='blue'||plungerPointer!==null)return;e.preventDefault();plungerPointer=e.pointerId;plungerStart=e.clientY;const L=launchLanes.blue,pa=new THREE.Vector3(L.x,1.5,L.z).project(camera),q=laneWorldPoint('blue',0,1),pb=new THREE.Vector3(q.x,1.5,q.z).project(camera);plungerAxis.set((pb.x-pa.x)*canvas.clientWidth/2,(pa.y-pb.y)*canvas.clientHeight/2);plungerStartX=e.clientX;plunger.setPointerCapture(e.pointerId);plunger.classList.add('pulling');});
+plunger.addEventListener('pointermove',e=>{if(plungerPointer!==e.pointerId)return;e.preventDefault();setPull(((e.clientX-plungerStartX)*plungerAxis.x+(e.clientY-plungerStart)*plungerAxis.y)/Math.max(1,plungerAxis.lengthSq()*.8256));});
 plunger.addEventListener('pointerup',e=>{if(plungerPointer!==e.pointerId)return;plungerPointer=null;plunger.classList.remove('pulling');if(phase==='play'&&!running&&launchTeam==='blue')launchBall();});
 function cancelPlunger(e){if(plungerPointer!==e.pointerId)return;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);}
 plunger.addEventListener('pointercancel',cancelPlunger);plunger.addEventListener('lostpointercapture',cancelPlunger);
@@ -492,8 +493,8 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
   if(running){if(vel.length()<.4)vel.set((Math.random()-.5)*2,0,ball.position.z>0?-3:3);
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
- zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=phase!=='setup';renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v38 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+ zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v39 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
