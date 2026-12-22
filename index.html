@@ -261,7 +261,7 @@ function rememberPlayerFormation(){const snap=devices.filter(d=>d.team===blue).m
 function rememberGoal(blueScored){if(blueScored){aiMemory.aiConceded++;const spots=devices.filter(d=>d.team===blue).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)}));aiMemory.playerScoringSpots.push(...spots);if(aiMemory.playerScoringSpots.length>24)aiMemory.playerScoringSpots.splice(0,aiMemory.playerScoringSpots.length-24);}else{aiMemory.aiGoals++;aiMemory.aiWinningSetups.push(devices.filter(d=>d.team===red).map(d=>({type:d.type,x:+d.x.toFixed(1),z:+d.z.toFixed(1)})));if(aiMemory.aiWinningSetups.length>12)aiMemory.aiWinningSetups.shift();}saveAIMemory();}
 
 // Placement feedback: glowing selection ring plus green legal/red blocked cells.
-const zoneGreen=new THREE.MeshBasicMaterial({color:0x91b8a0,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide});
+const zoneGreen=new THREE.MeshBasicMaterial({color:0x80cbc4,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
 const zoneRed=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.48,depthWrite:false,side:THREE.DoubleSide});
 const zoneTileGeometry=new THREE.PlaneGeometry(.59,.59);zoneTileGeometry.rotateX(-Math.PI/2);const zoneGroup=new THREE.Group();zoneGroup.visible=false;scene.add(zoneGroup);
 const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,600),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,600)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
