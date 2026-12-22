@@ -266,9 +266,10 @@ const zoneTileGeometry=new THREE.PlaneGeometry(.84,.84);zoneTileGeometry.rotateX
 const zoneMeshes=[new THREE.InstancedMesh(zoneTileGeometry,zoneRed,300),new THREE.InstancedMesh(zoneTileGeometry,zoneGreen,300)];zoneMeshes.forEach(m=>{m.count=0;m.frustumCulled=false;m.renderOrder=3;zoneGroup.add(m);});
 const zoneMatrix=new THREE.Matrix4();const selectedRing=new THREE.Mesh(new THREE.RingGeometry(.95,1.12,40),new THREE.MeshBasicMaterial({color:0xffe45c,transparent:true,opacity:.95,side:THREE.DoubleSide}));selectedRing.rotation.x=-Math.PI/2;selectedRing.visible=false;scene.add(selectedRing);
 function clearPlacementHints(){zoneGroup.visible=false;selectedRing.visible=false;}
-function showPlacementHints(d){
+let selectedDevice=null,validCells=[];
+function showPlacementHints(d){validCells=[];
  zoneGroup.visible=true;const counts=[0,0];
- for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
+ for(let x=-5.0;x<=5.001;x+=.9)for(let z=-9.0;z<=9.001;z+=.9){const k=(d?validPlacement(d,x,z):! (goalSetup&&blueMoved)&&devices.some(o=>ownHalf(o)&&validPlacement(o,x,z)))?1:0;if(k===1)validCells.push({x,z});zoneMatrix.makeTranslation(x,.065,z);zoneMeshes[k].setMatrixAt(counts[k]++,zoneMatrix);}
  zoneMeshes.forEach((m,i)=>{m.count=i===1?counts[i]:0;m.instanceMatrix.needsUpdate=true;});
  selectedRing.visible=!!d;if(d){selectedRing.scale.setScalar(d.r);selectedRing.position.set(d.x,.045,d.z);}
 }
@@ -295,7 +296,7 @@ function validPlacement(d,x,z){
  if(releaseSideZ && Math.abs(x-releaseX) < 1.05 + d.r*0.35)return false;
  if(Math.abs(x)>Math.min(5.05,5.8-d.r)||Math.abs(z)>9.4)return false;
  // Prevent devices from overlapping one another.
- for(const o of devices){if(o===d)continue;const min=Math.max(1.35,o.r+d.r+.38);if(Math.hypot(x-o.x,z-o.z)<min)return false;}
+ for(const o of devices){if(o===d)continue;const min=Math.max(1.15,o.r+d.r+.08);if(Math.hypot(x-o.x,z-o.z)<min)return false;}
  // Keep movable devices clear of the two fixed midfield triangle bumpers.
  for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.35+d.r*.25,d.r+.8))return false;}
  return true;
@@ -339,7 +340,7 @@ function computerSetup(oneOnly=false){
 
 setBallStart('blue');
 function setPhase(p){
- phase=p;document.body.classList.toggle('play',p==='play');clearPlacementHints();drag=null;
+ phase=p;document.body.classList.toggle('play',p==='play');clearPlacementHints();drag=null;selectedDevice=null;
  if(p!=='play')resetServe();
  $('phase').textContent='ФАЗА: '+(p==='setup'?'РАССТАНОВКА':'РОЗЫГРЫШ');
  $('phaseBtn').textContent=p==='setup'?'ИГРАТЬ':'РАССТАНОВКА';$('teamBtn').disabled=p!=='setup';
@@ -388,9 +389,12 @@ plunger.addEventListener('pointerup',e=>{if(plungerPointer!==e.pointerId)return;
 function cancelPlunger(e){if(plungerPointer!==e.pointerId)return;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);}
 plunger.addEventListener('pointercancel',cancelPlunger);plunger.addEventListener('lostpointercapture',cancelPlunger);
 function pointer(e){const r=canvas.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const p=new THREE.Vector3();ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.065),p);return p}
-canvas.addEventListener('pointerdown',e=>{if(phase!=='setup'||(goalSetup&&blueMoved))return;const p=pointer(e);let best=null,bd=Infinity;devices.forEach(d=>{if(!ownHalf(d))return;const dist=Math.hypot(p.x-d.x,p.z-d.z);if(dist<=Math.max(.8,d.r+.35)&&dist<bd){bd=dist;best=d}});if(best){drag=best;dragMoved=false;showPlacementHints(best);canvas.setPointerCapture(e.pointerId)}});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;const p=pointer(e),x=-5+Math.max(0,Math.min(11,Math.round((p.x+5)/.9)))*.9,z=-9+Math.max(0,Math.min(20,Math.round((p.z+9)/.9)))*.9;if(validPlacement(drag,x,z)){if(Math.hypot(x-drag.x,z-drag.z)>.08)dragMoved=true;drag.x=x;drag.z=z;drag.g.position.x=x;drag.g.position.z=z;selectedRing.position.set(x,.045,z);showPlacementHints(drag);}});
-canvas.addEventListener('pointerup',()=>{if(drag&&dragMoved){rememberPlayerFormation();}if(drag&&goalSetup&&dragMoved){blueMoved=true;hint.textContent='Одно синее устройство перемещено. Заверши ход — мини-ИИ передвинет одно красное.';}drag=null;if(phase==='setup')showPlacementHints(null);else clearPlacementHints()});canvas.addEventListener('pointercancel',()=>{drag=null;if(phase==='setup')showPlacementHints(null);else clearPlacementHints()});
+function cellAt(e){const rect=canvas.getBoundingClientRect(),v=new THREE.Vector3();let best=null,dist=Infinity;for(const c of validCells){v.set(c.x,.065,c.z).project(camera);const dx=rect.left+(v.x+1)*rect.width/2-e.clientX,dy=rect.top+(1-v.y)*rect.height/2-e.clientY;const dd=Math.hypot(dx,dy);if(dd<dist){dist=dd;best=c;}}return dist<Math.max(22,rect.width*.065)?best:null;}
+function moveSelected(e){const d=selectedDevice;if(!d)return false;const c=cellAt(e);if(!c||!validPlacement(d,c.x,c.z))return false;if(Math.hypot(d.x-c.x,d.z-c.z)<.08)return false;d.x=c.x;d.z=c.z;d.g.position.x=c.x;d.g.position.z=c.z;dragMoved=true;showPlacementHints(d);return true;}
+canvas.addEventListener('pointerdown',e=>{if(phase!=='setup'||(goalSetup&&blueMoved))return;e.preventDefault();dragMoved=false;if(selectedDevice&&moveSelected(e)){drag=selectedDevice;canvas.setPointerCapture(e.pointerId);return;}const p=pointer(e);let best=null,bd=Infinity;for(const d of devices){if(!ownHalf(d))continue;const dist=Math.hypot(p.x-d.x,p.z-d.z);if(dist<=Math.max(.8,d.r+.45)&&dist<bd){bd=dist;best=d;}}if(best){selectedDevice=drag=best;showPlacementHints(best);canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointermove',e=>{if(drag){e.preventDefault();moveSelected(e);}});
+function finishPlacement(){if(dragMoved){rememberPlayerFormation();if(goalSetup){blueMoved=true;selectedDevice=null;hint.textContent='Устройство перемещено. Нажми Играть.';}}drag=null;dragMoved=false;if(phase==='setup')showPlacementHints(selectedDevice);else clearPlacementHints();}
+canvas.addEventListener('pointerup',finishPlacement);canvas.addEventListener('pointercancel',finishPlacement);
 function goal(teamScored){rememberGoal(teamScored);if(teamScored)scoreB++;else scoreR++;score.textContent=`🔵 ${scoreB} : ${scoreR} 🔴`;setBallStart(teamScored?'red':'blue');goalSetup=true;blueMoved=false;drag=null;running=false;setPhase('setup');hint.textContent='ГОЛ! Теперь можно передвинуть только одно синее устройство. После завершения мини-ИИ передвинет одно красное.';$('plunger').style.display='none';}
 function hitDevice(d){const dx=ball.position.x-d.x,dz=ball.position.z-d.z,dist=Math.hypot(dx,dz);if(dist>d.r+.16||dist<.001)return;const nx=dx/dist,nz=dz/dist;flashDevice(d);ball.position.x=d.x+nx*(d.r+.17);ball.position.z=d.z+nz*(d.r+.17);if(d.type==='static'){// fixed-angle deflector: only collision geometry, angle never changes
  const a=d.side*.48;let tx=Math.cos(a),tz=Math.sin(a);if(tx*nx+tz*nz<0){tx=-tx;tz=-tz}vel.set(tx*10+nx*2.2,0,tz*10+nz*2.2);
