@@ -210,7 +210,7 @@ function makeSideBooster(side){
  const top=new THREE.LineSegments(new THREE.EdgesGeometry(geom),new THREE.LineBasicMaterial({color:0xffc857}));top.position.y=.08;g.add(top);
  sideBoosters.push({g,side,x:side*4.82,z:0,pts:pts.map(p=>({x:p[0]+side*4.82,z:-p[1]})),cooldown:0});
 }
-makeSideBooster(-1);makeSideBooster(1);
+
 // flippers at both ends: pairs, manually actuated while playing
 const flippers=[];function makeFlipper(x,z,team,side){const g=new THREE.Group();g.position.set(x,.22,z);scene.add(g);const dir=side;const length=2.25;const teamSign=team===blue?1:-1;const rest=-side*teamSign*Math.PI/4;const paddle=addMachinePart('flipper',team,g);paddle.scale.x=dir;g.rotation.y=rest;flippers.push({g,paddle,x,z,team,side,length,rest,raised:rest+side*teamSign*Math.PI/3,up:false});}
 makeFlipper(-3.4,8.45,blue,1);makeFlipper(3.4,8.45,blue,-1);makeFlipper(3.4,-8.45,red,-1);makeFlipper(-3.4,-8.45,red,1);
@@ -501,14 +501,14 @@ let stuckTime=0;let last=performance.now();function animate(now){requestAnimatio
    if(Math.abs(ball.position.x)<4.55){if(ball.position.z<-9.7){if(Math.abs(ball.position.x)<.78*goalScale){goal(true)}else{ball.position.z=-9.7;vel.z=Math.abs(vel.z)*1.35;vel.x*=1.08;}}if(ball.position.z>9.7){if(Math.abs(ball.position.x)<.78*goalScale){goal(false)}else{ball.position.z=9.7;vel.z=-Math.abs(vel.z)*1.35;vel.x*=1.08;}}}
    // Rounded inner corner collision: reflect from a circular arc instead of trapping the ball in a 90-degree corner.
    if(Math.abs(ball.position.x)>4.85&&Math.abs(ball.position.z)>9.0){const sx=Math.sign(ball.position.x),sz=Math.sign(ball.position.z),cx=sx*4.85,cz=sz*9.0;let dx=ball.position.x-cx,dz=ball.position.z-cz,dist=Math.hypot(dx,dz),limit=.36;if(dist>limit){if(dist<1e-5){dx=sx;dz=sz;dist=Math.SQRT2}const nx=dx/dist,nz=dz/dist;ball.position.x=cx+nx*limit;ball.position.z=cz+nz*limit;const vn=vel.x*nx+vel.z*nz;if(vn>0){vel.x-=1.72*vn*nx;vel.z-=1.72*vn*nz;vel.multiplyScalar(1.04)}}}
-   if(running&&ball.position.y<=FLOOR_Y+.24){devices.forEach(hitDevice);hitSideBoosters(sub);hitFlippers();}
+   if(running&&ball.position.y<=FLOOR_Y+.24){devices.forEach(hitDevice);hitFlippers();}
   }
 
   if(running){if(vel.length()<.4)vel.set((Math.random()-.5)*2,0,ball.position.z>0?-3:3);
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v57 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v58 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
