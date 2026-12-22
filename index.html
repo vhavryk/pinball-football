@@ -238,7 +238,7 @@ function flashDevice(d){if(running){lastContactTime=rallyClock;const last=contac
 function updateImpact(dt){for(const d of impactTargets){if(d.impactTime<=0)continue;d.impactTime-=dt;if(d.impactTime<=0){d.impactTime=0;for(const p of d.impactMeshes)p.mesh.material=p.original;}}}
 if(!mobile){const lamp=new THREE.PointLight(0x9edcff,.7,2.5);ball.add(lamp);}
 const BALL_RADIUS=.32,FLOOR_Y=-.10+BALL_RADIUS,RAMP_Y=1.18+BALL_RADIUS,GRAVITY=9.81;let onRamp=false;
-const MAX_BALL_SPEED=15.6;let stuckWindow=0,stuckAnchorX=0,stuckAnchorZ=0,rallyClock=0,lastContactTime=0;const contactHistory=[];
+const MAX_BALL_SPEED=20;let stuckWindow=0,stuckAnchorX=0,stuckAnchorZ=0,rallyClock=0,lastContactTime=0;const contactHistory=[];
 let phase='setup',activeTeam='blue',running=false,top=true,scoreB=0,scoreR=0,vel=new THREE.Vector3(),drag=null,launchPower=12,launchTeam='blue',plungerPull=0;
 let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=$('hint');
 const plunger=$('plunger'),plungerKnob=$('plungerKnob');
@@ -374,7 +374,7 @@ $('phaseBtn').onclick=()=>{
 $('teamBtn').onclick=()=>{};
 function launchBall(){
  if(phase!=='play'||running)return;
- launchPower=12+plungerPull*24;running=true;const a=launchLanes[launchTeam].angle;
+ launchPower=5+plungerPull*15;running=true;const a=launchLanes[launchTeam].angle;
  vel.set(-Math.sin(a)*launchPower,0,-Math.cos(a)*launchPower);
  setPull(0);plungerPointer=null;plunger.classList.remove('pulling');syncServeControls();
  hint.textContent='';
@@ -520,7 +520,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v72 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v73 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
