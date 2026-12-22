@@ -55,12 +55,12 @@ async function loadThree(){if(window.THREE)return;const urls=['https://cdn.jsdel
 function startGame(){const $=id=>document.getElementById(id),canvas=$('view');
 const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101c25);scene.fog=new THREE.Fog(0x101c25,25,46);const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(0,17,20);camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.6));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!mobile,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();showBootError('WebGL потерял контекст. Перезапусти игру.');});
 // Fit the same camera angle to portrait screens without cropping the rails.
 // Fit the entire table to the actual canvas, including the launch ramps. HUD overlays it.
 function fitCamera(overhead){
- const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);
+ const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
  camera.aspect=w/h;camera.clearViewOffset();camera.updateProjectionMatrix();
  const baseY=26,baseZ=overhead?.01:(w/h<.8?5:8),points=[];
  for(const x of [-6,6])for(const z of [-10.1,10.1])for(const y of [-.6,.7])points.push(new THREE.Vector3(x,y,z));
@@ -69,12 +69,12 @@ function fitCamera(overhead){
  }
  const p=new THREE.Vector3();
  function fits(scale){camera.position.set(0,baseY*scale,baseZ*scale);camera.lookAt(0,0,0);camera.updateMatrixWorld(true);
-  camera.clearViewOffset();let minY=Infinity,maxY=-Infinity;for(const q of points){p.copy(q).project(camera);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}camera.setViewOffset(w,h,0,-(minY+maxY)*h*.25,w,h);
+  camera.clearViewOffset();let minY=Infinity,maxY=-Infinity;for(const q of points){p.copy(q).project(camera);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}camera.setViewOffset(w,h,0,(minY+maxY)*h*.25,w,h);
   for(const q of points){p.copy(q).project(camera);if(Math.abs(p.x)>.997||Math.abs(p.y)>.997||p.z>1||p.z< -1)return false;}return true;}
  let lo=.2,hi=1;while(!fits(hi)&&hi<5)hi*=1.25;
  for(let i=0;i<22;i++){const mid=(lo+hi)*.5;if(fits(mid))hi=mid;else lo=mid;}fits(hi);
  // Align the projected lower edge to the bottom of the screen, without cropping the far edge.
- camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=-(low+high)*.5;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
+ camera.clearViewOffset();let low=Infinity,high=-Infinity;for(const q of points){p.copy(q).project(camera);low=Math.min(low,p.y);high=Math.max(high,p.y);}const offset=(low+high)*.5;camera.setViewOffset(w,h,0,offset*h*.5,w,h);
 
  // Preserve the natural perspective and object proportions.
  const shift=Math.max(0,Math.hypot(baseY,baseZ)*(hi-1));scene.fog.near=25+shift;scene.fog.far=46+shift;
@@ -92,7 +92,7 @@ function layoutFieldControls(w,h){
  const py=clamp(anchor.y,Math.min(topEdge+52,h*.5),Math.max(bottom-52,h*.5));
  Object.assign($('plunger').style,{left:px+'px',top:py+'px'});
 }
-function resizeGame(){const w=Math.max(1,canvas.clientWidth||innerWidth),h=Math.max(1,canvas.clientHeight||innerHeight);renderer.setSize(w,h,false);fitCamera(top);}
+function resizeGame(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);fitCamera(top);}
 scene.add(new THREE.HemisphereLight(0xd9edff,0x27351f,1.25));const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(-6,14,8);sun.castShadow=!mobile;scene.add(sun);
 const mat=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});const turf=mat(0x315b48),line=mat(0xb6dfc9),blue=mat(0x168ee8,.32,.22),red=mat(0xe64b42,.32,.22),dark=mat(0x15242c,.42,.25),gold=mat(0xffc857,.3,.2),white=mat(0xf1f5f5,.22,.12),glowB=mat(0x55caff,.25,.1),glowR=mat(0xff897d,.25,.1);
 // Pinball Machine by Ranguel, CC BY 4.0. Extracted source mesh vertices, simplified convex shells, quantized to 0.02 game units. Shared immutable geometry.
@@ -368,7 +368,7 @@ function updateViewLabel(){$('viewBtn').textContent=top?'3D':'СВЕРХУ';}
 updateViewLabel();$('viewBtn').onclick=()=>{top=!top;updateViewLabel();fitCamera(top);};
 const fullBtn=$('fullBtn');
 function isFullscreen(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
-function updateFullscreen(){const active=isFullscreen();fullBtn.textContent=active?'⤢':'⛶';fullBtn.title=active?'Выйти из полноэкранного режима':'На весь экран';fullBtn.setAttribute('aria-label',fullBtn.title);fullBtn.setAttribute('aria-pressed',String(active));requestAnimationFrame(resizeGame);}
+function updateFullscreen(){const active=isFullscreen();fullBtn.textContent=active?'⤢':'⛶';fullBtn.title=active?'Выйти из полноэкранного режима':'На весь экран';fullBtn.setAttribute('aria-label',fullBtn.title);fullBtn.setAttribute('aria-pressed',String(active));requestAnimationFrame(()=>{resizeGame();requestAnimationFrame(resizeGame);});}
 fullBtn.onclick=async()=>{
  try{
   if(isFullscreen()){const exit=document.exitFullscreen||document.webkitExitFullscreen;if(!exit)throw Error('Недоступно');await exit.call(document);}
@@ -497,7 +497,7 @@ let last=performance.now();function animate(now){requestAnimationFrame(animate);
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
