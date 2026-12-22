@@ -245,7 +245,7 @@ let goalSetup=false,blueMoved=false,dragMoved=false;const score=$('score'),hint=
 const plunger=$('plunger'),plungerKnob=$('plungerKnob');
 const plungerAxis=new THREE.Vector2();let plungerStartX=0;let plungerPointer=null,plungerStart=0,aiLaunchElapsed=-1,aiLaunchTarget=.75;
 const swipeState=[{id:null,startY:0,triggered:false,until:0},{id:null,startY:0,triggered:false,until:0}];
-function setSpringPull(team,pull){const L=launchLanes[team],scale=1-.48*pull;L.spring.scale.z=scale;L.spring.position.z=1.28*(1-scale);L.tip.position.z=.8256*pull;}
+function setSpringPull(team,pull){const L=launchLanes[team],scale=1-.48*pull;L.spring.scale.z=scale;L.spring.position.z=1.28*(1-scale);L.tip.position.z=.8256*pull;L.outline.material.color.setRGB(1,.87-.42*pull,.40-.28*pull);}
 function setPull(value){if(value>plungerPull+.025&&phase==='play'&&!running)playSfx('pull',value*20);plungerPull=Math.max(0,Math.min(1,value));plungerKnob.style.top=(plungerPull*48)+'px';setSpringPull(launchTeam,plungerPull);if(!running&&onRamp){const p=laneWorldPoint(launchTeam,0,-.85+.8256*plungerPull);ball.position.set(p.x,RAMP_Y,p.z);}}
 function resetPlayerSwipes(){for(let i=0;i<2;i++){const st=swipeState[i];st.id=null;st.triggered=false;st.until=0;controlFlipper(i,false);$(i===0?'flipL':'flipR').classList.remove('active');}}
 function resetServe(){aiLaunchElapsed=-1;plungerPointer=null;plunger.classList.remove('pulling');setPull(0);setSpringPull('blue',0);setSpringPull('red',0);resetPlayerSwipes();}
@@ -501,6 +501,10 @@ function hitFlippers(){
 
 function advanceFlippers(dt){for(const f of flippers){const target=f.up?f.raised:f.rest;const delta=target-f.g.rotation.y;const old=f.g.rotation.y;f.g.rotation.y+=delta*(1-Math.exp(-dt*(f.up?120:65)));f.angularVelocity=dt>0?(f.g.rotation.y-old)/dt:0;}}
 let lastWallFx=-1;
+const trailGeo=new THREE.SphereGeometry(.19,8,6),trail=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(trailGeo,new THREE.MeshBasicMaterial({color:0xe0f5ff,transparent:true,opacity:0,depthWrite:false}));m.visible=false;scene.add(m);trail.push(m);}
+let trailTime=0;
+function updateTrail(dt){const speed=Math.hypot(vel.x,vel.z);if(!running||speed<12){for(const m of trail)m.visible=false;trailTime=0;return;}trailTime+=dt;if(trailTime>=.018){trailTime=0;for(let i=trail.length-1;i>0;i--){trail[i].position.copy(trail[i-1].position);trail[i].visible=trail[i-1].visible;}trail[0].position.copy(ball.position);trail[0].visible=true;}for(let i=0;i<trail.length;i++){trail[i].material.opacity=.19*(1-i/trail.length);trail[i].scale.setScalar(1-i*.09);}}
+
 // Soft synthesized original pinball sounds.
 let audioCtx=null,audioMaster=null,soundOn=true,lastPullNote=0;
 try{soundOn=localStorage.getItem('pinballSound')!=='off';}catch(e){}
@@ -514,7 +518,7 @@ function playSfx(kind,strength=10){if(!soundOn||!audioCtx||audioCtx.state!=='run
 let stuckTime=0;let last=performance.now();
 function updateStuckEscape(dt){if(!running){stuckWindow=0;contactHistory.length=0;rallyClock=0;lastContactTime=0;return;}rallyClock+=dt;while(contactHistory.length&&contactHistory[0].t<rallyClock-5.3)contactHistory.shift();const recent=contactHistory.filter(e=>e.t>=rallyClock-5.3);const counts=new Map();for(const e of recent)counts.set(e.d,(counts.get(e.d)||0)+1);const loop=recent.length>=5&&counts.size<=2&&recent[recent.length-1].t-recent[0].t>=4.5&&rallyClock-recent[recent.length-1].t<.8&&[...counts.values()].every(n=>n>=2);if(stuckWindow===0){stuckAnchorX=ball.position.x;stuckAnchorZ=ball.position.z;}if(Math.hypot(ball.position.x-stuckAnchorX,ball.position.z-stuckAnchorZ)>1.2)stuckWindow=0;else stuckWindow+=dt;if(loop||stuckWindow>=2||rallyClock-lastContactTime>=5){stuckWindow=0;contactHistory.length=0;lastContactTime=rallyClock;vel.x=10;vel.z-=.5;limitBallSpeed();}}
 function limitBallSpeed(){const speed=Math.hypot(vel.x,vel.z);if(speed>MAX_BALL_SPEED){const k=MAX_BALL_SPEED/speed;vel.x*=k;vel.z*=k;}}
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;updateImpact(dt);updateAutoServe(dt);updatePlayerSwipes(now);
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.035);last=now;updateTrail(dt);updateImpact(dt);updateAutoServe(dt);updatePlayerSwipes(now);
  // Mini-AI controls red flippers and predicts an incoming ball near its goal.
  if(phase==='play'&&running){
   const redPair=flippers.filter(f=>f.team===red);
@@ -555,7 +559,7 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=true;renderer.render(scene,camera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v80 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v81 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
