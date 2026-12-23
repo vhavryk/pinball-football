@@ -318,9 +318,9 @@ function validPlacement(d,x,z){
  for(const b of sideBoosters){if(Math.hypot(x-b.x,z-b.z)<Math.max(1.15,d.r+.65))return false;}
  return true;
 }
-const replayTouches=[];function replayTouch(active=false){replayTouches.push(active);if(replayTouches.length>5)replayTouches.shift();}
+let replayStrike=null,replayAfter=0;function replayTouch(team=null){if(team){replayStrike=team;replayAfter=0;replayFrames.length=0;replayClock=0;replayFrames.push(captureReplay());}else if(replayStrike&&++replayAfter>5){replayStrike=null;replayFrames.length=0;}}
 const replayFrames=[];let replayClock=0,replay=null;
-function setBallStart(team){replayTouches.length=0;replayFrames.length=0;replayClock=0;stuckWindow=0;rallyClock=0;lastContactTime=0;contactHistory.length=0;goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,-.85);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
+function setBallStart(team){replayStrike=null;replayAfter=0;replayFrames.length=0;replayClock=0;stuckWindow=0;rallyClock=0;lastContactTime=0;contactHistory.length=0;goalElapsed=0;updateGoalSize();resetServe();launchTeam=team;const p=laneWorldPoint(team,0,-.85);ball.position.set(p.x,RAMP_Y,p.z);onRamp=true;vel.set(0,0,0);running=false;}
 // AI opponent evaluates tactical anchor points: two devices protect its half,
 // while one advances into the player's half. Placement legality is shared with the player.
 // Deterministic lightweight tactical rollout; approximate 2D physics, no scene mutations.
@@ -438,9 +438,9 @@ canvas.addEventListener('pointermove',e=>{if(drag){e.preventDefault();moveSelect
 function finishPlacement(){if(dragMoved){if(goalSetup){blueMoved=true;hint.textContent='Устройство перемещено. Нажми Играть.';}}drag=null;dragMoved=false;if(phase==='setup')showPlacementHints(selectedDevice);else clearPlacementHints();}
 canvas.addEventListener('pointerup',finishPlacement);canvas.addEventListener('pointercancel',finishPlacement);
 function captureReplay(){return {p:ball.position.toArray(),r:ball.rotation.toArray(),f:flippers.map(f=>f.g.rotation.y),d:devices.map(d=>d.type==='spinner'?d.arm.rotation.y:0),g:goalElapsed};}
-function recordReplay(dt){replayClock+=dt;if(replayClock<1/30)return;replayClock=0;replayFrames.push(captureReplay());if(replayFrames.length>150)replayFrames.shift();}
+function recordReplay(dt){if(!replayStrike)return;replayClock+=dt;if(replayClock<1/30)return;replayClock-=1/30;replayFrames.push(captureReplay());}
 function endReplay(){if(!replay)return;const scored=replay.scored;replay=null;replayFrames.length=0;$('replayUI').hidden=true;finishGoal(scored);}
-function goal(teamScored){if(replay)return;if(!replayTouches.includes(true)){finishGoal(teamScored);return;}replayFrames.push(captureReplay());if(replayFrames.length<2){finishGoal(teamScored);return;}running=false;resetPlayerSwipes();replay={scored:teamScored,t:0};$('replayUI').hidden=false;}
+function goal(teamScored){if(replay)return;if(!replayStrike||replayAfter>5||replayStrike!==(teamScored?blue:red)){finishGoal(teamScored);return;}replayFrames.push(captureReplay());if(replayFrames.length<2){finishGoal(teamScored);return;}running=false;resetPlayerSwipes();replay={scored:teamScored,t:0};$('replayUI').hidden=false;}
 function updateReplay(dt){replay.t+=dt*.4*30;const i=Math.floor(replay.t);if(i>=replayFrames.length-1){endReplay();return;}const a=replayFrames[i],b=replayFrames[i+1],k=replay.t-i;ball.position.set(...a.p.map((v,j)=>v+(b.p[j]-v)*k));ball.rotation.set(...a.r.slice(0,3));flippers.forEach((f,j)=>f.g.rotation.y=a.f[j]+(b.f[j]-a.f[j])*k);devices.forEach((d,j)=>{if(d.type==='spinner')d.arm.rotation.y=a.d[j]+(b.d[j]-a.d[j])*k;});goalElapsed=a.g;updateGoalSize();}
 
 const rankURL='https://qsjjuegvpfqyvsqxyfqq.supabase.co',rankKey='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzamp1ZWd2cGZxeXZzcXh5ZnFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5OTYyOTAsImV4cCI6MjExMzU3MjI5MH0.OxtahZ4DmaLc1roA-ijOUSLyVgqFMME6JnK-v4UKxec';
@@ -520,7 +520,7 @@ function hitFlippers(){
   const pvx=omega*rz, pvz=-omega*rx;
   let rvx=vel.x-pvx, rvz=vel.z-pvz;
   const vn=rvx*nx+rvz*nz;
-  if(vn<0||f.up)replayTouch(f.up);
+  if(vn<0||f.up)replayTouch(f.up?f.team:null);
   if(vn<0){const restitution=f.up?.88:.72;rvx-=(1+restitution)*vn*nx;rvz-=(1+restitution)*vn*nz;vel.x=rvx+pvx;vel.z=rvz+pvz;}
   // A raised flipper actively kicks the ball toward the center of the field.
   if(f.up){const forward=f.team===blue?-1:1;const kick=21+Math.min(10,Math.hypot(vel.x,vel.z)*.28);vel.x+=(-f.side)*2.4;vel.z+=forward*kick;f.up=false;}
@@ -587,7 +587,7 @@ function animate(now){requestAnimationFrame(animate);const elapsed=(now-last)/10
   ball.rotation.x+=vel.z*dt/BALL_RADIUS;ball.rotation.z-=vel.x*dt/BALL_RADIUS;}
  }
  zoneGroup.visible=phase==='setup';renderer.shadowMap.autoUpdate=$('quality').value!=='low';renderer.render(scene,top?overheadCamera:perspectiveCamera)}requestAnimationFrame(animate);
-addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);document.querySelectorAll('.settingChoices button').forEach(b=>b.onclick=()=>{const group=b.parentElement,input=$(group.dataset.setting);input.value=b.dataset.value;group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));input.dispatchEvent(new Event('change'));});$('settingsBtn').onclick=()=>{$('settingsModal').hidden=false;document.querySelectorAll('[data-setting="difficulty"] button').forEach(b=>b.disabled=phase==='play'||cupActive);resetPlayerSwipes();};$('closeSettings').onclick=()=>{$('settingsModal').hidden=true;last=performance.now();};$('skipReplay').onclick=endReplay;$('rematch').onclick=()=>{rankMatchId=crypto.randomUUID();$('rankStatus').textContent='';scoreB=scoreR=0;$('scoreDigits').textContent='0 : 0';$('matchEnd').hidden=true;goalSetup=false;blueMoved=false;setBallStart('blue');setPhase('setup');};$('quality').onchange=()=>{const q=$('quality').value;renderer.shadowMap.enabled=!top&&q!=='low';sun.castShadow=!top&&q!=='low';perfTime=perfFrames=perfWarmup=0;resizeGame();};setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v104 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
+addEventListener('resize',resizeGame);if(typeof ResizeObserver!=='undefined')new ResizeObserver(resizeGame).observe(canvas);if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGame);document.querySelectorAll('.settingChoices button').forEach(b=>b.onclick=()=>{const group=b.parentElement,input=$(group.dataset.setting);input.value=b.dataset.value;group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));input.dispatchEvent(new Event('change'));});$('settingsBtn').onclick=()=>{$('settingsModal').hidden=false;document.querySelectorAll('[data-setting="difficulty"] button').forEach(b=>b.disabled=phase==='play'||cupActive);resetPlayerSwipes();};$('closeSettings').onclick=()=>{$('settingsModal').hidden=true;last=performance.now();};$('skipReplay').onclick=endReplay;$('rematch').onclick=()=>{rankMatchId=crypto.randomUUID();$('rankStatus').textContent='';scoreB=scoreR=0;$('scoreDigits').textContent='0 : 0';$('matchEnd').hidden=true;goalSetup=false;blueMoved=false;setBallStart('blue');setPhase('setup');};$('quality').onchange=()=>{const q=$('quality').value;renderer.shadowMap.enabled=!top&&q!=='low';sun.castShadow=!top&&q!=='low';perfTime=perfFrames=perfWarmup=0;resizeGame();};setPhase('setup');resizeGame();bootStatus.hidden=true;const buildLabel=document.createElement('div');buildLabel.textContent='v105 · Broadcast';buildLabel.style.cssText='position:fixed;left:8px;top:8px;color:#c8e6c9;font:10px sans-serif;z-index:9;pointer-events:none';buildLabel.style.display='none';document.body.appendChild(buildLabel);
 }
 loadThree().then(startGame).catch(e=>showBootError(e.message||String(e)));
 </script></body></html>
